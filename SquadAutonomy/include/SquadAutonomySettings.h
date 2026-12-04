@@ -126,7 +126,7 @@ namespace SquadAutonomy
         bool getIgnoreEquipped() const;
         void setIgnoreEquipped(bool val);
         std::unordered_set<ItemFunction> getForbidItems() const;
-        bool hasForbidItem(ItemFunction itemFunction);
+        bool hasForbidItem(Item* item);
         void addForbidItem(ItemFunction itemFunction);
         void clearForbidItems();
 
@@ -264,7 +264,7 @@ namespace SquadAutonomy
         SquadAutonomySettings& operator=(const SquadAutonomySettings& other);
         SquadAutonomySettings& operator=(SquadAutonomySettings&& other);
 
-        void _populateItemDatasByFunctionList(lektor<GameData*> datas, ItemFunction itemFunc);
+        void _populateItemDatasByFunctionList(lektor<GameData*>& datas, ItemFunction itemFunc, std::function<bool(GameData*)> condition = [](GameData* d) {return true;});
         void _addItemToItemDatasByFunctionList(GameData* data, ItemFunction itemFunc);
 
         rapidjson::Document _saveDocument;

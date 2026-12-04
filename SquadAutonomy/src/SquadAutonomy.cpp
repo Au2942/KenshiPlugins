@@ -1568,21 +1568,40 @@ namespace SquadAutonomy
             if (out && out.getCharacter())
             {
                 Character* target = out.getCharacter();
-                if (target->isAnimal())
+                Faction* faction = target->getFaction();
+                Faction* myFaction = thisptr->getPlatoon()->getFaction();
+                // use similar logic to how the game choose whether to show normal loot cursor or red loot cursor
+                // can be found in PlayerInterface::characterSelected RVA: 0x7FA870 for steam
+                // ignore if own faction
+                if (!faction)
                 {
-                    if (!settings->getDoAnimalLooting())
-                    {
-                        out.setNull();
-                        return 0.0;
-                    }
+                    out.setNull();
+                    return 0.0;
                 }
-                if (!target->isDead())
+
+                if (faction == thisptr->getPlatoon()->getFaction())
                 {
-                    // if not an enemy/trying to kill me and is unconcious
-                    if (!(!target->isAlly(character, false) && target->isUnconcious()))
+                    out.setNull();
+                    return 0.0;
+                }
+                // check other condition if is a real faction
+                if (!faction->isNotARealFaction())
+                {
+                    if (character->isEnemy(target, true))
                     {
-                        out.setNull();
-                        return 0.0;
+                        if (!target->isDead() && !target->isUnconcious())
+                        {
+                            out.setNull();
+                            return 0.0;
+                        }
+                        if (target->isAnimal())
+                        {
+                            if (!settings->getDoAnimalLooting())
+                            {
+                                out.setNull();
+                                return 0.0;
+                            }
+                        }
                     }
                 }
             }
@@ -2560,7 +2579,7 @@ namespace SquadAutonomy
         }
         if (settings && settings->isEnabled())
         {
-            if (settings->getPutLootsInStorage())
+            if (settings->getPutResourcesInStorage())
             {
                 checkInventorySettings = true;
             }
@@ -2629,7 +2648,7 @@ namespace SquadAutonomy
             {
                 settings = SquadAutonomySettings::getSingleton().getSquadSettings(character->getPlatoon()->me);
             }
-            if (settings && settings->isEnabled() && settings->getPutLootsInStorage())
+            if (settings && settings->isEnabled() && settings->getPutResourcesInStorage())
             {
                 bool leaveOneFood = false;
                 RaceData* race = character->getRace();
@@ -2641,7 +2660,7 @@ namespace SquadAutonomy
                     GameData* data = item->getGameData();
                     if (!data) continue;
                     if (settings->getIgnoreEquipped() && item->isEquipped) continue;
-                    if (settings->hasForbidItem(item->itemFunction)) continue;
+                    if (settings->hasForbidItem(item)) continue;
                     itemType type = data->type;
                     if (type == 4)
                     {
@@ -2670,7 +2689,7 @@ namespace SquadAutonomy
                             leaveOneFood = true;
                         }
                     }
-                    //Logger::logDebug(character->displayName + " put loots in storage: " + item->displayName);
+                    Logger::logDebug(character->displayName + " put resources in storage: " + item->displayName);
                 }
                 return;
             }
@@ -2698,7 +2717,7 @@ namespace SquadAutonomy
                     auto item = all[i];
                     if (!item) continue;
                     if (settings->getIgnoreEquipped() && item->isEquipped) continue;
-                    if (settings->hasForbidItem(item->itemFunction)) continue;
+                    if (settings->hasForbidItem(item)) continue;
                     lektorEx::push_back(outItems, item);
                     //Logger::logDebug(character->displayName + " put loots in storage: " + item->displayName);
                 }
@@ -3066,13 +3085,18 @@ namespace SquadAutonomy
                 OrdersReceiver* leaderOrder = nullptr;
                 if (leader)
                 {
+                    if (settings->isRestTime() && leader->amInsideTownWalls() && character->amInsideTownWalls())
+                    {
+                        return 0.0;
+                    }
                     leaderState = leader->getStateBroadcast();
                     leaderOrder = leader->getOrdersReciever();
                 }
-                if (leaderState && leaderState->isSleeping)
+                if (leaderState && (leaderState->isSleeping || leaderState->isSitting))
                 {
                     return 0.0;
                 }
+                /*
                 if (leaderOrder)
                 {
                     auto currentGoal = leaderOrder->getCurrentGoal();
@@ -3081,6 +3105,7 @@ namespace SquadAutonomy
                         return 0.0;
                     }
                 }
+                */
             }
             else if (type == MAN_THE_GATE || type == STAND_AT_GUARD_NODE_HOMEBUILDING_INDOORS_ONLY || type == STAND_AT_GUARD_NODE_HOMEBUILDING_IN_OUT || type == STAND_AT_GUARD_NODE_HOMETOWN_OUTSIDE ||
                 type == TERRITORIAL_AGGRESSION_BUT_DONT_LEAVE_HOME || type == ATTACK_ENEMIES ||
@@ -3097,7 +3122,7 @@ namespace SquadAutonomy
                         Blackboard* bb = squad->getBlackboard();
                         TownBase* currentTown = bb ? bb->getCurrentTownLocation() : nullptr;
                         Faction* townFaction = currentTown ? currentTown->getFaction() : nullptr;
-                        if (townFaction->relations && !townFaction->relations->isEnemy(squad->getFaction()))
+                        if (townFaction && townFaction->relations && !townFaction->relations->isEnemy(squad->getFaction()))
                         {
                             return 0.0;
                         }
@@ -3125,6 +3150,15 @@ namespace SquadAutonomy
                 {
                     return 0.0;
                 }
+                if (stateBroadcast && stateBroadcast->isSleeping)
+                {
+                    MedicalSystem* medical = character->getMedical();
+                    if (medical && !medical->isFullyRested())
+                    {
+                        return 0.0;
+                    }
+                }
+                /*
                 MedicalSystem* medical = nullptr;
                 RaceData* race = nullptr;
                 if (character)
@@ -3132,20 +3166,19 @@ namespace SquadAutonomy
                     race = character->getRace();
                     medical = character->getMedical();
                 }
-                return (medical->scoreFirstAidNeed(race->robot)) * 2.0;
+                if ((medical->scoreFirstAidNeed(race->robot)) >= 0.1)
+                {
+                    return 10.0;
+                }
+                */
             }
-            /*
-            else if (type == PATROL_TOWN)
+            else if (type == PATROL)
             {
                 if (settings->isRestTime())
                 {
-                    if (character->isInsideBuilding)
-                    {
-                        return 0.0;
-                    }
+                    return 0.0;
                 }
             }
-            */
             else if (type == RELAX_IN_TOWN_PACKAGE)
             {
                 if (settings->hasTask(SHOPPING) && settings->getDoShopping())
@@ -3154,7 +3187,7 @@ namespace SquadAutonomy
                     ai->findShop(nullptr, dummy, true);
                     if (dummy)
                     {
-                        Logger::logDebug(character->displayName + " can't relax, found shop.", SHOPPING);
+                        if (character) Logger::logDebug(character->displayName + " can't relax, found shop.", SHOPPING);
                         return 0.0;
                     }
                 }
@@ -3195,9 +3228,16 @@ namespace SquadAutonomy
                 }
                 else return score * 2.0;
             }
-            else if (type == PUT_LOOT_IN_STORAGE || type == DITCH_ALL_RESOURCES)
+            else if (type == PUT_LOOT_IN_STORAGE)
             {
                 if (!settings->getPutLootsInStorage())
+                {
+                    return 0.0;
+                }
+            }
+            else if (type == DITCH_ALL_RESOURCES)
+            {
+                if (!settings->getPutResourcesInStorage())
                 {
                     return 0.0;
                 }

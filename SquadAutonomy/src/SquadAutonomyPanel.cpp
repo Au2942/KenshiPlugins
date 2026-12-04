@@ -1219,7 +1219,7 @@ const ItemFunction itemFunctions[] =
     ITEM_CONTAINER,
     ITEM_WEAPON,
     ITEM_CLOTHING,
-    // skip
+    // building material, iron plates, copper alloy plates
     ITEM____, 
     ITEM_NARCOTIC,
     ITEM_TOOL,
@@ -1296,8 +1296,11 @@ std::string getItemFunctionName(ItemFunction itemFunc)
     case ITEM_BOOK:
         name = Localization::gettext("Book");
         break;
+    case ITEM____:
+        name = Localization::gettext("Building Material");
+        break;
     case ITEM_NO_FUNCTION:
-        name = Localization::gettext("Material");
+        name = Localization::gettext("Other");
         break;
     }
     return name;
@@ -1317,6 +1320,7 @@ void updateItemFunctionList(DataPanelLine_DropBox* dropBox)
     dropBox->addAValue(getItemFunctionName(ITEM_NARCOTIC), ITEM_NARCOTIC);
     dropBox->addAValue(getItemFunctionName(ITEM_BLUEPRINT), ITEM_BLUEPRINT);
     dropBox->addAValue(getItemFunctionName(ITEM_BOOK), ITEM_BOOK);
+    dropBox->addAValue(getItemFunctionName(ITEM____), ITEM____);
     dropBox->addAValue(getItemFunctionName(ITEM_NO_FUNCTION), ITEM_NO_FUNCTION);
 }
 
@@ -1555,10 +1559,11 @@ void SquadAutonomy::SquadAutonomyPanel::OptionsTab::ShoppingOptions::refreshShop
         Utils::setCallback(*addItemDataButton, this, &ShoppingOptions::addItem);
         auto clearItemDataButton = Utils::addTextButton(*popup, 0, "", Localization::gettext("Clear shopping Items"));
         Utils::setCallback(*clearItemDataButton, this, &ShoppingOptions::clearItems);
+        std::string itemSuffix = itemItemFunction == ITEM_BLUEPRINT ? " (" + Localization::gettextMain("Blueprints") + ")" : ""; 
         for (auto iter = itemItemDatas.begin(); iter != itemItemDatas.end(); ++iter)
         {
             if (!(*iter)) continue;
-            Utils::addText(*popup, 0, (*iter)->name, true, true, MyGUI::Align::Center);
+            Utils::addText(*popup, 0, (*iter)->name + itemSuffix, true, true, MyGUI::Align::Center);
         }
 
         searchBox = popup->setLineTextEditable("townSearch", "", 0, true, false, MyGUI::Align::Left, 0.95f);
@@ -1922,13 +1927,14 @@ void SquadAutonomy::SquadAutonomyPanel::OptionsTab::updateItemDataByFunctionList
         settingsItemDatas.insert(settingsItemDatas.end(), extraItemDatas.begin(), extraItemDatas.end());
     }
     
+    std::string itemSuffix = itemFunction == ITEM_BLUEPRINT ? " (" + Localization::gettextMain("Blueprints") + ")" : "";
 
     if (keyword.empty())
     {
         selectVal = currentSelected;
         for (int i = 0; i < settingsItemDatas.size(); ++i)
         {
-            dropBox->addAValue(settingsItemDatas[i]->name, i);
+            dropBox->addAValue(settingsItemDatas[i]->name + itemSuffix, i);
         }
     }
     else
@@ -1942,7 +1948,7 @@ void SquadAutonomy::SquadAutonomyPanel::OptionsTab::updateItemDataByFunctionList
             std::transform(nameUpper.begin(), nameUpper.end(), nameUpper.begin(), [](char c) { return std::toupper(c); });
             if (nameUpper.find(keywordUpper) != std::string::npos)
             {
-                dropBox->addAValue(itemDataName, i);
+                dropBox->addAValue(itemDataName + itemSuffix, i);
                 if (selectVal == -1 || i == currentSelected)
                 {
                     selectVal = i;

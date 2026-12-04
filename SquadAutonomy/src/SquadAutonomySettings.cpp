@@ -57,16 +57,21 @@ void SquadAutonomySettings::_init()
     _initGameData();
 }
 
-void SquadAutonomySettings::_populateItemDatasByFunctionList(lektor<GameData*> datas, ItemFunction itemFunc)
+void SquadAutonomySettings::_populateItemDatasByFunctionList(lektor<GameData*>& datas, ItemFunction itemFunc, std::function<bool(GameData*)> condition)
 {
     std::sort(datas.begin(), datas.end(), [](GameData* a, GameData* b)
     {
-        return a->name < b->name;
+        return std::lexicographical_compare(
+            begin(a->name), end(a->name),
+            begin(b->name), end(b->name),
+            [](const char& c1, const char& c2) {
+            return toupper(c1) < toupper(c2);
+        });
     });
     for (uint32_t i = 0; i < datas.size(); ++i)
     {
         auto data = datas[i];
-        if (!data->filesdata["physics file"].empty())
+        if (condition(data))
         {
             _addItemToItemDatasByFunctionList(data, itemFunc);
         }
@@ -81,8 +86,8 @@ void SquadAutonomy::SquadAutonomySettings::_addItemToItemDatasByFunctionList(Gam
     {
         _itemDatasByFunctionList[itemFunc] = std::vector<GameData*>();
     }
-    _itemDatasByFunctionList[itemFunc].push_back(data);
     Logger::logDebug("Loaded item: " + data->name + " func: " + sc::toString(static_cast<int>(itemFunc)));
+    _itemDatasByFunctionList[itemFunc].push_back(data);
 }
 
 void SquadAutonomySettings::_initGameData()
@@ -113,16 +118,30 @@ void SquadAutonomySettings::_initGameData()
     }
     std::sort(_AIPackageList.begin(), _AIPackageList.end(), [](GameData* a, GameData* b)
     {
-        return a->name < b->name;
+        return std::lexicographical_compare(
+            begin(a->name), end(a->name),
+            begin(b->name), end(b->name),
+            [](const char& c1, const char& c2) {
+            return toupper(c1) < toupper(c2);
+        });
     });
 
     auto newEndIt = std::unique(_AIPackageList.begin(), _AIPackageList.end());
     _AIPackageList.erase(newEndIt, _AIPackageList.end());
-
     datas.clear();
+
     ou->gamedata.getDataOfType(datas, ITEM);
-    ou->gamedata.getDataOfType(datas, NEST_ITEM);
     ou->gamedata.getDataOfType(datas, MAP_ITEM);
+    ou->gamedata.getDataOfType(datas, NEST_ITEM);
+    std::sort(datas.begin(), datas.end(), [](GameData* a, GameData* b)
+    {
+        return std::lexicographical_compare(
+            begin(a->name), end(a->name),
+            begin(b->name), end(b->name),
+            [](const char& c1, const char& c2) {
+            return toupper(c1) < toupper(c2);
+        });
+    });
     for (uint32_t i = 0; i < datas.size(); ++i)
     {
         auto data = datas[i];
@@ -135,7 +154,7 @@ void SquadAutonomySettings::_initGameData()
     datas.clear();
     ou->gamedata.getDataOfType(datas, WEAPON);
     ou->gamedata.getDataOfType(datas, CROSSBOW);
-    _populateItemDatasByFunctionList(datas, ITEM_WEAPON);
+    _populateItemDatasByFunctionList(datas, ITEM_WEAPON, [](GameData* d) { return d->idata["skill category"] < 9; });
     ou->gamedata.getDataOfType(datas, ARMOUR);
     _populateItemDatasByFunctionList(datas, ITEM_CLOTHING);
     ou->gamedata.getDataOfType(datas, CONTAINER);
@@ -172,7 +191,7 @@ bool SquadAutonomySettings::saveSettings(const std::wstring& savePath)
     rapidjson::OStreamWrapper osw(saveFile);
     rapidjson::PrettyWriter<rapidjson::OStreamWrapper> writer(osw);
     _saveDocument.Accept(writer);
-    DebugLog("Saving settings to " + converter.to_bytes(saveFilePath));
+    DebugLog("Saving settings");
 
     return true;
 }
@@ -192,7 +211,7 @@ bool SquadAutonomySettings::loadSettings(const std::wstring& savePath)
             DebugLog("Load: Cannot open save file");
             return false;
         }
-        DebugLog("Loading settings file at " + converter.to_bytes(saveFilePath));
+        DebugLog("Loading settings file");
         squadSettings.clear();
         while (true)
         {
@@ -219,7 +238,7 @@ bool SquadAutonomySettings::loadSettings(const std::wstring& savePath)
         initSaveDocument();
         return false;
     }
-    DebugLog("Loading settings file at " + converter.to_bytes(saveFilePath));
+    DebugLog("Loading settings file");
     squadSettings.clear();
     auto itr = _saveDocument.FindMember("squadSettingsInfo");
     if (itr != _saveDocument.MemberEnd())
@@ -1270,13 +1289,32 @@ std::unordered_set<ItemFunction> SquadAutonomy::SquadSettingsInfo::getForbidItem
     return _forbidItems;
 }
 
-bool SquadAutonomy::SquadSettingsInfo::hasForbidItem(ItemFunction itemFunction)
+bool SquadAutonomy::SquadSettingsInfo::hasForbidItem(Item* item)
 {
-    if (_forbidItems.find(itemFunction) != _forbidItems.end())
+    ItemFunction itemFunc = item->itemFunction;
+    GameData* itemData = item->getGameData();
+    bool hasForbid = _forbidItems.find(itemFunc) != _forbidItems.end();
+    if (itemFunc == ITEM_NO_FUNCTION)
     {
-        return true;
+        if (itemData)
+        {
+            if (itemData->type == CROSSBOW)
+            {
+                if (_forbidItems.find(ITEM_WEAPON) != _forbidItems.end())
+                {
+                    return true;
+                }
+            }
+            if (static_cast<ItemFunction>(itemData->idata["item function"]) == ITEM____)
+            {
+                if (_forbidItems.find(ITEM____) != _forbidItems.end())
+                {
+                    return true;
+                }
+            }
+        }
     }
-    return false;
+    return hasForbid;
 }
 
 void SquadAutonomy::SquadSettingsInfo::addForbidItem(ItemFunction itemFunction)
@@ -1658,6 +1696,10 @@ void SquadSettingsInfo::readSquadOptionsFromMember(rapidjson::Value& member)
                 else if (key == "labourLabouring")
                 {
                     _labourLabouring = subItr->value.GetFloat();
+                }
+                else if (key == "labourFarming")
+                {
+                    _labourFarming = subItr->value.GetFloat();
                 }
                 else if (key == "labourEngineer")
                 {

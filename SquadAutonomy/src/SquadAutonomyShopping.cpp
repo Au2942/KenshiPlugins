@@ -311,6 +311,7 @@ namespace SquadAutonomy
                     return false;
                 }
             }
+
             else if (itemToBuy->itemFunction == ITEM_CLOTHING)
             {
                 lektor<InventorySection*> sections = inventory->getAllSections();
@@ -391,11 +392,26 @@ namespace SquadAutonomy
             }
         }
 
+        if (itemFunc == ITEM____)
+        {
+            inventory->getAllItemsWithFunction(items, ITEM_NO_FUNCTION);
+            if (backpackInventory)
+            {
+                backpackInventory->getAllItemsWithFunction(items, ITEM_NO_FUNCTION);
+            }
+        }
+
         if (itemFunc == ITEM_WEAPON)
         {
+            inventory->getAllItemsWithFunction(items, ITEM_NO_FUNCTION);
+            if (backpackInventory)
+            {
+                backpackInventory->getAllItemsWithFunction(items, ITEM_NO_FUNCTION);
+            }
             inventory->getEquippedWeapons(items);
         }
-        else if (itemFunc == ITEM_CLOTHING)
+        
+        if (itemFunc == ITEM_CLOTHING)
         {
             inventory->getEquippedArmour(items);
         }
@@ -404,9 +420,38 @@ namespace SquadAutonomy
         for (int i = 0; i < items.size(); ++i)
         {
             Item* item = items[i];
+            GameData* itemData = item->getGameData();
+
+            if (itemFunc == ITEM_NO_FUNCTION)
+            {
+                if (itemData && (itemData->type == CROSSBOW || static_cast<ItemFunction>(itemData->idata["item function"]) == ITEM____))
+                {
+                    continue;
+                }
+            }
+
+            if (itemFunc == ITEM_WEAPON)
+            {
+                if (item->itemFunction == ITEM_NO_FUNCTION)
+                {
+                    if (!itemData || !itemData->type == CROSSBOW)
+                    {
+                        continue;
+                    }
+                }
+            }
+
+            if (itemFunc == ITEM____)
+            {
+                if (!itemData || static_cast<ItemFunction>(itemData->idata["item function"]) != ITEM____)
+                {
+                    continue;
+                }
+            }
+
             if (shoppingItem.shopItemDatas.size() > 0)
             {
-                if (!item->getGameData() || shoppingItem.shopItemDatas.find(item->getGameData()) == shoppingItem.shopItemDatas.end()) continue;
+                if (!itemData || shoppingItem.shopItemDatas.find(itemData) == shoppingItem.shopItemDatas.end()) continue;
             }
             if (itemFunc == ITEM_FOOD_RESTRICTED)
             {
@@ -424,10 +469,28 @@ namespace SquadAutonomy
         ContainerItem* backpack = character->hasABackpackOn();
         Inventory* backpackInventory = backpack ? backpack->getInventory() : nullptr;
         lektor<Item*> items;
+
         inventory->getAllItemsWithFunction(items, itemFunc);
         if (backpackInventory)
         {
             backpackInventory->getAllItemsWithFunction(items, itemFunc);
+        }
+
+        if (itemFunc == ITEM____)
+        {
+            inventory->getAllItemsWithFunction(items, ITEM_NO_FUNCTION);
+            if (backpackInventory)
+            {
+                backpackInventory->getAllItemsWithFunction(items, ITEM_NO_FUNCTION);
+            }
+        }
+        if (itemFunc == ITEM_WEAPON)
+        {
+            inventory->getAllItemsWithFunction(items, ITEM_NO_FUNCTION);
+            if (backpackInventory)
+            {
+                backpackInventory->getAllItemsWithFunction(items, ITEM_NO_FUNCTION);
+            }
         }
 
         if (itemFunc == ITEM_FOOD)
@@ -438,14 +501,45 @@ namespace SquadAutonomy
                 backpackInventory->getAllItemsWithFunction(items, ITEM_FOOD_RESTRICTED);
             }
         }
+
+
         for (int i = 0; i < items.size(); ++i)
         {
             Item* item = items[i];
+
+            GameData* itemData = item->getGameData();
+            if (itemFunc == ITEM_NO_FUNCTION)
+            {
+                if (itemData && (itemData->type == CROSSBOW || static_cast<ItemFunction>(itemData->idata["item function"]) == ITEM____))
+                {
+                    continue;
+                }
+            }
+            
+            if (itemFunc == ITEM_WEAPON)
+            {
+                if (item->itemFunction == ITEM_NO_FUNCTION)
+                {
+                    if (!itemData || !itemData->type == CROSSBOW)
+                    {
+                        continue;
+                    }
+                }
+            }
+
+            if (itemFunc == ITEM____)
+            {
+                if (!itemData || static_cast<ItemFunction>(itemData->idata["item function"]) != ITEM____)
+                {
+                    continue;
+                }
+            }
+
             if (shoppingItem.shopItemDatas.size() > 0)
             {
-                if (!item->getGameData() || shoppingItem.shopItemDatas.find(item->getGameData()) == shoppingItem.shopItemDatas.end())
+                if (!itemData || shoppingItem.shopItemDatas.find(itemData) == shoppingItem.shopItemDatas.end())
                 {
-                    Logger::logDebug(item->displayName + " is not set as shop items", SHOPPING);
+                    Logger::logDebug(item->displayName + " is not set as shopping items", SHOPPING);
                     continue;
                 }
             }
@@ -506,7 +600,7 @@ namespace SquadAutonomy
             {
                 // ignore equipped section
                 Item* item = itemsToSell[i];
-                
+                Logger::logDebug("Check: " + item->displayName, SHOPPING, true);
                 if (!shopInventory->hasRoomForItem(item->getGameData()))
                 {
                     Logger::logDebug(item->displayName + " has no room", SHOPPING);
@@ -578,6 +672,14 @@ namespace SquadAutonomy
             {
                 shopInventory->getAllItemsWithFunction(itemsToBuy, ITEM_FOOD_RESTRICTED);
             }
+            if (iter->first == ITEM____)
+            {
+                shopInventory->getAllItemsWithFunction(itemsToBuy, ITEM_NO_FUNCTION);
+            }
+            if (iter->first == ITEM_WEAPON)
+            {
+                shopInventory->getAllItemsWithFunction(itemsToBuy, ITEM_NO_FUNCTION);
+            }
 
             lektor<Building*> storages;
             shopBuilding->findAllFurnitureWithFunction(storages, BF_GENERAL_STORAGE);
@@ -590,6 +692,14 @@ namespace SquadAutonomy
                 if (iter->first == ITEM_FOOD)
                 {
                     storageInventory->getAllItemsWithFunction(itemsToBuy, ITEM_FOOD_RESTRICTED);
+                }
+                if (iter->first == ITEM____)
+                {
+                    storageInventory->getAllItemsWithFunction(itemsToBuy, ITEM_NO_FUNCTION);
+                }
+                if (iter->first == ITEM_WEAPON)
+                {
+                    storageInventory->getAllItemsWithFunction(itemsToBuy, ITEM_NO_FUNCTION);
                 }
             }
             if (sortItem)
@@ -617,11 +727,40 @@ namespace SquadAutonomy
             {
                 // ignore equipped section
                 Item* item = itemsToBuy[i];
+                GameData* itemData = item->getGameData();
+                if (iter->first == ITEM_NO_FUNCTION)
+                {
+                    if (itemData && (itemData->type == CROSSBOW || static_cast<ItemFunction>(itemData->idata["item function"]) == ITEM____))
+                    {
+                        continue;
+                    }
+                }
+
+                if (iter->first == ITEM_WEAPON)
+                {
+                    if (item->itemFunction == ITEM_NO_FUNCTION)
+                    {
+                        if (!itemData || !itemData->type == CROSSBOW)
+                        {
+                            continue;
+                        }
+                    }
+                }
+
+                if (iter->first == ITEM____)
+                {
+                    if (!itemData || static_cast<ItemFunction>(itemData->idata["item function"]) != ITEM____)
+                    {
+                        continue;
+                    }
+                }
+
+                Logger::logDebug("Check: " + item->displayName, SHOPPING, true);
                 if (iter->second.shopItemDatas.size() > 0)
                 {
-                    if (!item->getGameData() || iter->second.shopItemDatas.find(item->getGameData()) == iter->second.shopItemDatas.end())
+                    if (!itemData || iter->second.shopItemDatas.find(itemData) == iter->second.shopItemDatas.end())
                     {
-                        Logger::logDebug(item->displayName + " is not set as shop items", SHOPPING);
+                        Logger::logDebug(item->displayName + " is not set as shopping items", SHOPPING);
                         continue;
                     }
                 }
