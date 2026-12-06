@@ -1240,7 +1240,8 @@ SquadAutonomyPanel::OptionsTab::ShoppingOptions::ShoppingOptions(OptionsTab& opt
     quantity(0.0),
     isBuyItem(true),
     selectedItem(nullptr),
-    checkItem(nullptr),
+    selectedItemIndex(0),
+    checkItems(),
     itemItemFunction(ITEM_NO_FUNCTION),
     itemQuantity(0.0),
     itemOnlyGoodDeal(false),
@@ -1327,7 +1328,6 @@ void updateItemFunctionList(DataPanelLine_DropBox* dropBox)
 bool SquadAutonomyPanel::OptionsTab::ShoppingOptions::refresh(SquadSettingsInfo& settings)
 {
     bool hasTask = false;
-    selectedItem = nullptr;
     if (settings.hasTask(SHOPPING))
     {
         hasTask = true;
@@ -1351,25 +1351,33 @@ bool SquadAutonomyPanel::OptionsTab::ShoppingOptions::refresh(SquadSettingsInfo&
             auto clearBuyItemButton = Utils::addTextButton(*_panel, _category, *_MainColorCode + Localization::gettext("Buying:"), Localization::gettext("Clear Buy Items"));
             Utils::setCallback(*clearBuyItemButton, this, &OptionsTab::ShoppingOptions::clearBuyItem);
 
-            for (auto iter = buyItems.begin(); iter != buyItems.end(); ++iter)
+            for (int i = 0; i < buyItems.size(); ++i)
             {
                 //Utils::addText(*_panel, _category, Localization::gettext("Buy") + " " + getItemFunctionName(iter->first) + Localization::gettext(": until >=") + " " + Ogre::StringConverter::toString(iter->second));
-                auto button = Utils::addTextButton(*_panel, _category, Localization::gettext("Buy") + " " + getItemFunctionName(iter->first) +
-                    Localization::gettext(": until >=") + " " + Ogre::StringConverter::toString(iter->second.quantity), "Options", true);
-                button->button->setUserData(iter->first);
+                auto buyItem = buyItems[i];
+                std::string untilText = buyItem.second.quantity == 0 ? Localization::gettext(": until full") : Localization::gettext(": until >=") + " " + Ogre::StringConverter::toString(buyItem.second.quantity);
+                auto button = Utils::addTextButtonWithDeleteButton(*_panel, _category, sc::toString(i) + ": " + Localization::gettext("Buy") + " " + getItemFunctionName(buyItem.first) + untilText, "Options", true);
+                button->button->setUserData(i);
                 button->button->eventMouseButtonClick += MyGUI::newDelegate(this, &OptionsTab::ShoppingOptions::openBuyItemDetail);
+                MyGUI::Button* delButton = button->getWidget(button->getNumWidgets()-1)->castType<MyGUI::Button>();
+                delButton->setUserData(i);
+                delButton->eventMouseButtonClick += MyGUI::newDelegate(this, &OptionsTab::ShoppingOptions::removeBuyItem);
             }
             _panel->addSpace(_category,0.25);
             auto sellItems = settings.getSellItems();
             //Utils::addText(*_panel, _category, *_MainColorCode + Localization::gettext("Selling:"), false, false);
             auto clearSellItemButton = Utils::addTextButton(*_panel, _category, *_MainColorCode + Localization::gettext("Selling:"), Localization::gettext("Clear Sell Item"));
             Utils::setCallback(*clearSellItemButton, this, &OptionsTab::ShoppingOptions::clearSellItem);
-            for (auto iter = sellItems.begin(); iter != sellItems.end(); ++iter)
+            for (int i = 0; i < sellItems.size(); ++i)
             {
-                auto button = Utils::addTextButton(*_panel, _category, Localization::gettext("Sell") + " " + getItemFunctionName(iter->first) +
-                    Localization::gettext(": until <=") + " " + Ogre::StringConverter::toString(iter->second.quantity), "Options", true);
-                button->button->setUserData(iter->first);
+                auto sellItem = sellItems[i];
+                auto button = Utils::addTextButtonWithDeleteButton(*_panel, _category, sc::toString(i) + ": " + Localization::gettext("Sell") + " " + getItemFunctionName(sellItem.first) +
+                    Localization::gettext(": until <=") + " " + Ogre::StringConverter::toString(sellItem.second.quantity), "Options", true);
+                button->button->setUserData(i);
                 button->button->eventMouseButtonClick += MyGUI::newDelegate(this, &OptionsTab::ShoppingOptions::openSellItemDetail);
+                MyGUI::Button* delButton = button->getWidget(button->getNumWidgets()-1)->castType<MyGUI::Button>();
+                delButton->setUserData(i);
+                delButton->eventMouseButtonClick += MyGUI::newDelegate(this, &OptionsTab::ShoppingOptions::removeSellItem);
             }
         }
     }
@@ -1391,11 +1399,13 @@ void SquadAutonomyPanel::OptionsTab::ShoppingOptions::addBuyItem(DataPanelLine* 
 
     if (squadSettings)
     {
+        /*
         if (quantity < 1)
         {
             ou->showPlayerAMessage(Localization::gettext("Buy amount must be higher than 0"), false);
             return;
         }
+        */
         ItemFunction itemFunction = static_cast<ItemFunction>(dropBox->getSelectedValue());
         int buyAmount = (int)quantity;
         squadSettings->addBuyItem(itemFunction, buyAmount);
@@ -1441,7 +1451,10 @@ void SquadAutonomyPanel::OptionsTab::ShoppingOptions::clearBuyItem(DataPanelLine
         auto tradeItems = squadSettings->getBuyItemsPtr();
         tradeItems->clear();
     }
-
+    if (isBuyItem)
+    {
+        _popupPanel->hide();
+    }
     _optionsTab->refresh();
 }
 
@@ -1459,14 +1472,23 @@ void SquadAutonomyPanel::OptionsTab::ShoppingOptions::clearSellItem(DataPanelLin
         auto tradeItems = squadSettings->getSellItemsPtr();
         tradeItems->clear();
     }
-
+    if (!isBuyItem)
+    {
+        _popupPanel->hide();
+    }
     _optionsTab->refresh();
 }
 
 
 void SquadAutonomy::SquadAutonomyPanel::OptionsTab::ShoppingOptions::updateSelectedItemInfo(MyGUI::Widget* sender)
 {
+    if (!selectedItem)
+    {
+        if (_popupPanel) _popupPanel->hide();
+        return;
+    }
     selectedItem->second.quantity = itemQuantity;
+    selectedItem->second.perSquadMember = itemPerSquadMember;
     selectedItem->second.onlyGoodDeal = itemOnlyGoodDeal;
     if (!isBuyItem) selectedItem->second.onlyStolenItems = itemOnlyStolenItems;
     selectedItem->second.shopItemDatas = itemItemDatas;
@@ -1476,22 +1498,72 @@ void SquadAutonomy::SquadAutonomyPanel::OptionsTab::ShoppingOptions::updateSelec
     _optionsTab->refresh();
 }
 
+void SquadAutonomy::SquadAutonomyPanel::OptionsTab::ShoppingOptions::removeBuyItem(MyGUI::Widget* sender)
+{
+    if (!SquadAutonomySettings::getSingleton().initialized || !_optionsTab->_selectedSquad)
+    {
+        return;
+    }
+    auto squadSettings = SquadAutonomySettings::getSingleton().getSquadSettings(_optionsTab->_selectedSquad, true);
+    int index = *sender->getUserData<int>();
+    std::vector<std::pair<ItemFunction, ShoppingItemInfo>>* buyItems = squadSettings->getBuyItemsPtr();
+
+    if (selectedItemIndex == index)
+    {
+        _popupPanel->hide();
+    }
+
+    buyItems->erase(buyItems->begin() + index);
+    if (selectedItemIndex > index)
+    {
+        selectedItemIndex -= 1;
+        selectedItem = &(*buyItems)[selectedItemIndex];
+    }
+
+    _optionsTab->refresh();
+}
+
+void SquadAutonomy::SquadAutonomyPanel::OptionsTab::ShoppingOptions::removeSellItem(MyGUI::Widget* sender)
+{
+    if (!SquadAutonomySettings::getSingleton().initialized || !_optionsTab->_selectedSquad)
+    {
+        return;
+    }
+    auto squadSettings = SquadAutonomySettings::getSingleton().getSquadSettings(_optionsTab->_selectedSquad, true);
+    int index = *sender->getUserData<int>();
+    std::vector<std::pair<ItemFunction, ShoppingItemInfo>>* sellItems = squadSettings->getSellItemsPtr();
+
+    if (selectedItemIndex == index)
+    {
+        _popupPanel->hide();
+    }
+
+    sellItems->erase(sellItems->begin() + index);
+    if (selectedItemIndex > index)
+    {
+        selectedItemIndex -= 1;
+        selectedItem = &(*sellItems)[selectedItemIndex];
+    }
+    
+    _optionsTab->refresh();
+}
+
 void SquadAutonomyPanel::OptionsTab::ShoppingOptions::openBuyItemDetail(MyGUI::Widget* sender)
 {
     isBuyItem = true;
-    ItemFunction func = *sender->getUserData<ItemFunction>();
-    setupTradeItemDetail(func);
+    int index = *sender->getUserData<int>();
+    setupTradeItemDetail(index);
     
 }
 
 void SquadAutonomyPanel::OptionsTab::ShoppingOptions::openSellItemDetail(MyGUI::Widget* sender)
 {
     isBuyItem = false;
-    ItemFunction func = *sender->getUserData<ItemFunction>();
-    setupTradeItemDetail(func);
+    int index = *sender->getUserData<int>();
+    setupTradeItemDetail(index);
 }
 
-void SquadAutonomy::SquadAutonomyPanel::OptionsTab::ShoppingOptions::setupTradeItemDetail(ItemFunction func)
+void SquadAutonomy::SquadAutonomyPanel::OptionsTab::ShoppingOptions::setupTradeItemDetail(int index)
 {
     if (!SquadAutonomySettings::getSingleton().initialized || !_optionsTab->_selectedSquad)
     {
@@ -1499,28 +1571,37 @@ void SquadAutonomy::SquadAutonomyPanel::OptionsTab::ShoppingOptions::setupTradeI
     }
     auto squadSettings = SquadAutonomySettings::getSingleton().getSquadSettings(_optionsTab->_selectedSquad, true);
     
-    std::pair<const ItemFunction, ShoppingItemInfo>* buyItems = nullptr;
-    std::pair<const ItemFunction, ShoppingItemInfo>* sellItems = nullptr;
-    auto shopItems = squadSettings->getBuyItemsPtr();
-    auto iter = shopItems->find(func);
-    if (iter != shopItems->end())
-    {
-        buyItems = &(*iter);
-    }
-    shopItems = squadSettings->getSellItemsPtr();
-    iter = shopItems->find(func);
-    if (iter != shopItems->end())
-    {
-        sellItems = &(*iter);
-    }
+    //std::pair<ItemFunction, ShoppingItemInfo>* buyItems = nullptr;
+    //std::pair<ItemFunction, ShoppingItemInfo>* sellItems = nullptr;
+    std::vector<std::pair<ItemFunction, ShoppingItemInfo>>* buyItems = squadSettings->getBuyItemsPtr();
+    std::vector<std::pair<ItemFunction, ShoppingItemInfo>>* sellItems = squadSettings->getSellItemsPtr();
     selectedItem = nullptr;
-    checkItem = nullptr;
-    selectedItem = isBuyItem ? buyItems : sellItems;
+    selectedItemIndex = index;
+    checkItems.clear();
+    if (isBuyItem)
+    {
+        if (selectedItemIndex < buyItems->size()) selectedItem = &(*buyItems)[selectedItemIndex];
+    }
+    else
+    {
+        if (selectedItemIndex < sellItems->size()) selectedItem = &(*sellItems)[selectedItemIndex];
+    }
+
     if (selectedItem)
     {
-        itemItemFunction = func;
-        checkItem = isBuyItem ? sellItems : buyItems;
+        itemItemFunction = selectedItem->first;
+    
+        std::vector<std::pair<ItemFunction, ShoppingItemInfo>>* checkItemsCandidate = isBuyItem ? sellItems : buyItems;
+
+        for (int i = 0; i < (*checkItemsCandidate).size(); ++i)
+        {
+            if ((*checkItemsCandidate)[i].first == itemItemFunction)
+            {
+                checkItems.push_back((*checkItemsCandidate)[i]);
+            }
+        }
         itemQuantity = selectedItem->second.quantity;
+        itemPerSquadMember = selectedItem->second.perSquadMember;
         itemOnlyGoodDeal = selectedItem->second.onlyGoodDeal;
         if (!isBuyItem) itemOnlyStolenItems = selectedItem->second.onlyStolenItems;
         itemItemDatas.clear();
@@ -1531,11 +1612,19 @@ void SquadAutonomy::SquadAutonomyPanel::OptionsTab::ShoppingOptions::setupTradeI
         _popupPanel->setupBottomButton("Save Settings", this, &ShoppingOptions::updateSelectedItemInfo);
         refreshShopItemDetail(nullptr);
     }
+    else
+    {
+        _popupPanel->hide();
+    }
 }
 
 void SquadAutonomy::SquadAutonomyPanel::OptionsTab::ShoppingOptions::refreshShopItemDetail(DataPanelLine* line)
 {
-    if (!selectedItem) return;
+    if (!selectedItem)
+    {
+        if (_popupPanel) _popupPanel->hide();
+        return;
+    }
     if (_popupPanel)
     {
         auto popup = _popupPanel->getPanel();
@@ -1546,10 +1635,10 @@ void SquadAutonomy::SquadAutonomyPanel::OptionsTab::ShoppingOptions::refreshShop
         popup->setCaption(getItemFunctionName(selectedItem->first));
         
         Utils::addSlider(*popup, 0, Localization::gettext("Quantity"), true, itemQuantity, 0.0f, 50.0f, 0);
+        auto perSquadMemberBox = Utils::addCheckbox(*popup, 0, Localization::gettext("Per Squad Member"), itemPerSquadMember);
 
         auto goodDealBox = Utils::addCheckbox(*popup, 0, Localization::gettext("Only Good Deal"), itemOnlyGoodDeal);
         if (!isBuyItem) auto onlyStolenBox = Utils::addCheckbox(*popup, 0, Localization::gettext("Only Stolen Items"), itemOnlyStolenItems);
-
         auto searchBox = popup->setLineTextEditable("itemSearch", "", 0, true, false, MyGUI::Align::Left, 0.95f);
         searchBox->nameText->setCaption(Localization::gettext("Search"));
         Utils::setCallback(*searchBox, this, &ShoppingOptions::changeItemSearchText);
@@ -1585,7 +1674,17 @@ void SquadAutonomy::SquadAutonomyPanel::OptionsTab::ShoppingOptions::refreshShop
         for (auto iter = itemShopTowns.begin(); iter != itemShopTowns.end(); ++iter)
         {
             if (!(*iter)) continue;
-            if (!itemExcludeTowns && checkItem && !checkItem->second.excludeTowns && checkItem->second.hasShopTown(*iter))
+            bool checkExist = false;
+            for (int i = 0; i < checkItems.size(); ++i)
+            {
+                auto checkItem = checkItems[i];
+                if (!checkItem.second.excludeTowns && checkItem.second.hasShopTown(*iter))
+                {
+                    checkExist = true;
+                    break;
+                }
+            }
+            if (!itemExcludeTowns && checkExist)
             {
                 std::string addText = " " + isBuyItem ? Localization::gettext("*ALSO SELLING*") : Localization::gettext("*ALSO BUYING*");
                 Utils::addText(*popup, 0, "#FF8C21" + KenshiModUtil::getTownBiomeName(*iter) + addText, true, true);

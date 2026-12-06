@@ -14,13 +14,14 @@ namespace SquadAutonomy
 {
     struct ShoppingItemInfo
     {
-        ShoppingItemInfo(): quantity(0), onlyGoodDeal(false), excludeTowns(false), onlyStolenItems(false), shopItemDatas(), shopTowns()
+        ShoppingItemInfo(): quantity(0), perSquadMember(true), onlyGoodDeal(false), excludeTowns(false), onlyStolenItems(false), shopItemDatas(), shopTowns()
         {
         }
-        ShoppingItemInfo(int _quantity) : quantity(_quantity), onlyGoodDeal(false), onlyStolenItems(false), excludeTowns(false), shopItemDatas(), shopTowns()
+        ShoppingItemInfo(int _quantity) : perSquadMember(true), quantity(_quantity), onlyGoodDeal(false), onlyStolenItems(false), excludeTowns(false), shopItemDatas(), shopTowns()
         {
         }
         int quantity;
+        bool perSquadMember;
         bool onlyGoodDeal;
         bool onlyStolenItems;
         bool excludeTowns;

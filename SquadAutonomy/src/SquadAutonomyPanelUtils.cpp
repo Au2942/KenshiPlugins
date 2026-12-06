@@ -30,6 +30,36 @@ namespace SquadAutonomy
         return button;
     }
 
+    DataPanelLine_Button* SquadAutonomyPanelUtils::addTextButtonWithDeleteButton(DatapanelGUI& panel, int category, const std::string& text, const std::string& label, bool textbox)
+    {
+        DataPanelLine_Button* button = panel.setLineTextButton(text, label, category, 1.0f, "Kenshi_Button2");
+        if (!text.empty())
+        {
+            button->w1->setVisible(true);
+            button->button->setRealSize(0.3, static_cast<float>(button->button->getHeight()) / button->button->getParent()->getHeight());
+            button->button->setRealPosition(1.0 - static_cast<float>(button->w1->getLeft()) / button->button->getParent()->getWidth() - 0.35, static_cast<float>(button->button->getTop()) / button->button->getParent()->getHeight());
+            if (textbox)
+            {
+                button->w1->changeWidgetSkin("Kenshi_GenericTextBoxFlat");
+                button->w1->setCaption(text);
+                button->w1->setSize(button->button->getLeft() - button->w1->getLeft(), button->w1->getHeight());
+            }
+        }
+        else
+        {
+            button->button->setRealSize(0.7, static_cast<float>(button->button->getHeight()) / button->button->getParent()->getHeight());
+            button->button->setRealPosition(0.15, static_cast<float>(button->button->getTop()) / button->button->getParent()->getHeight());
+        }
+        MyGUI::Button* delButton = button->button->getParent()->createWidget<MyGUI::Button>("Kenshi_CloseButtonSkin", 
+            button->button->getRight(), 
+            button->button->getTop() + (button->button->getHeight()-button->button->getWidth() * 0.25) * 0.5,
+            button->button->getWidth() * 0.25,
+            button->button->getWidth() * 0.25,
+            MyGUI::Align::Left | MyGUI::Align::Top, "del");
+        button->widgets.push_back(delButton);
+        return button;
+    }
+
     DataPanelLine_Button* SquadAutonomyPanelUtils::addToggleButton(DatapanelGUI& panel, int category, const std::string& label, bool selected)
     {
         auto button = panel.setLineToggleButton("", label, category);

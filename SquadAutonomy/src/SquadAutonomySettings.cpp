@@ -1192,17 +1192,17 @@ void SquadAutonomy::SquadSettingsInfo::setDoShopping(bool val)
     _doShopping = val;
 }
 
-std::unordered_map<ItemFunction, ShoppingItemInfo> SquadAutonomy::SquadSettingsInfo::getBuyItems() const
+std::vector<std::pair<ItemFunction, ShoppingItemInfo>> SquadAutonomy::SquadSettingsInfo::getBuyItems() const
 {
     return _buyItems;
 }
 
-std::unordered_map<ItemFunction, ShoppingItemInfo>* SquadAutonomy::SquadSettingsInfo::getBuyItemsPtr()
+std::vector<std::pair<ItemFunction, ShoppingItemInfo>>* SquadAutonomy::SquadSettingsInfo::getBuyItemsPtr()
 {
     return &_buyItems;
 }
 
-void SquadAutonomy::SquadSettingsInfo::setBuyItems(std::unordered_map<ItemFunction, ShoppingItemInfo> val)
+void SquadAutonomy::SquadSettingsInfo::setBuyItems(std::vector<std::pair<ItemFunction, ShoppingItemInfo>> val)
 {
     _buyItems = val;
 }
@@ -1210,20 +1210,20 @@ void SquadAutonomy::SquadSettingsInfo::setBuyItems(std::unordered_map<ItemFuncti
 void SquadAutonomy::SquadSettingsInfo::addBuyItem(ItemFunction itemFunction, int quantity)
 {
     ShoppingItemInfo item(quantity);
-    _buyItems[itemFunction] = item;
+    _buyItems.push_back(std::make_pair(itemFunction, item));
 }
 
-std::unordered_map<ItemFunction, ShoppingItemInfo> SquadAutonomy::SquadSettingsInfo::getSellItems() const
+std::vector<std::pair<ItemFunction, ShoppingItemInfo>> SquadAutonomy::SquadSettingsInfo::getSellItems() const
 {
     return _sellItems;
 }
 
-std::unordered_map<ItemFunction, ShoppingItemInfo>* SquadAutonomy::SquadSettingsInfo::getSellItemsPtr()
+std::vector<std::pair<ItemFunction, ShoppingItemInfo>>* SquadAutonomy::SquadSettingsInfo::getSellItemsPtr()
 {
     return &_sellItems;
 }
 
-void SquadAutonomy::SquadSettingsInfo::setSellItems(std::unordered_map<ItemFunction, ShoppingItemInfo> val)
+void SquadAutonomy::SquadSettingsInfo::setSellItems(std::vector<std::pair<ItemFunction, ShoppingItemInfo>> val)
 {
     _sellItems = val;
 }
@@ -1231,7 +1231,7 @@ void SquadAutonomy::SquadSettingsInfo::setSellItems(std::unordered_map<ItemFunct
 void SquadAutonomy::SquadSettingsInfo::addSellItem(ItemFunction itemFunction, int quantity)
 {
     ShoppingItemInfo item(quantity);
-    _sellItems[itemFunction] = item;
+    _sellItems.push_back(std::make_pair(itemFunction, item));
 }
 
 bool SquadAutonomy::SquadSettingsInfo::getDoLooting() const
@@ -1512,7 +1512,7 @@ rapidjson::Value SquadAutonomy::SquadSettingsInfo::getSquadOptionsMember(rapidjs
 
     return options;
 }
-rapidjson::Value SquadSettingsInfo::getShoppingItemsMember(rapidjson::Document::AllocatorType& allocator, const std::unordered_map<ItemFunction, ShoppingItemInfo> shoppingItems, bool buying)
+rapidjson::Value SquadSettingsInfo::getShoppingItemsMember(rapidjson::Document::AllocatorType& allocator, const std::vector<std::pair<ItemFunction, ShoppingItemInfo>> shoppingItems, bool buying)
 {
     rapidjson::Value items;
     items.SetArray();
@@ -1523,6 +1523,7 @@ rapidjson::Value SquadSettingsInfo::getShoppingItemsMember(rapidjson::Document::
         item.SetObject();
         item.AddMember("itemFunction", static_cast<int>(iter->first), allocator);
         item.AddMember("quantity", info.quantity, allocator);
+        item.AddMember("perSquadMember", info.perSquadMember, allocator);
         item.AddMember("onlyGoodDeal", info.onlyGoodDeal, allocator);
         if (!buying) item.AddMember("onlyStolenItems", info.onlyStolenItems, allocator);
 
@@ -1865,10 +1866,10 @@ void SquadSettingsInfo::readSquadOptionsFromMember(rapidjson::Value& member)
     }
 }
 
-std::unordered_map<ItemFunction, ShoppingItemInfo> SquadSettingsInfo::readShoppingItemsFromMember(rapidjson::Value& member, bool buying)
+std::vector<std::pair<ItemFunction, ShoppingItemInfo>> SquadSettingsInfo::readShoppingItemsFromMember(rapidjson::Value& member, bool buying)
 {
     // array of objs with member itemFunction(int), quantity(int), onlyGoodDeal(bool), shopTowns(array of townbase hand array)
-    std::unordered_map<ItemFunction, ShoppingItemInfo> shoppingItems;
+    std::vector<std::pair<ItemFunction, ShoppingItemInfo>> shoppingItems;
     for (auto itr = member.Begin(); itr != member.End(); ++itr)
     {
         ItemFunction itemFunc = ITEM_NO_FUNCTION;
@@ -1880,6 +1881,8 @@ std::unordered_map<ItemFunction, ShoppingItemInfo> SquadSettingsInfo::readShoppi
         else continue;
         int quantity = 0;
         SettingsUtils::parseIntSetting(*itr, "quantity", quantity);
+        bool perSquadMember = true;
+        SettingsUtils::parseBoolSetting(*itr, "perSquadMember", perSquadMember);
         bool onlyGoodDeal = false;
         SettingsUtils::parseBoolSetting(*itr, "onlyGoodDeal", onlyGoodDeal);
         bool onlyStolenItems = false;
@@ -1949,11 +1952,12 @@ std::unordered_map<ItemFunction, ShoppingItemInfo> SquadSettingsInfo::readShoppi
         }
         ShoppingItemInfo shoppingItemInfo(quantity);
         shoppingItemInfo.onlyGoodDeal = onlyGoodDeal;
+        shoppingItemInfo.perSquadMember = perSquadMember;
         shoppingItemInfo.onlyStolenItems = onlyStolenItems;
         shoppingItemInfo.shopItemDatas = shopItemDatas;
         shoppingItemInfo.excludeTowns = excludeTowns;
         shoppingItemInfo.shopTowns = shopTowns;
-        shoppingItems[itemFunc] = shoppingItemInfo;
+        shoppingItems.push_back(std::make_pair(itemFunc, shoppingItemInfo));
     }
     return shoppingItems;
 }

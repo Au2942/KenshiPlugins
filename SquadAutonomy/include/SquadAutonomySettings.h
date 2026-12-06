@@ -106,13 +106,13 @@ namespace SquadAutonomy
 
         bool getDoShopping() const;
         void setDoShopping(bool val);
-        std::unordered_map<ItemFunction, ShoppingItemInfo> getBuyItems() const;
-        std::unordered_map<ItemFunction, ShoppingItemInfo>* getBuyItemsPtr();
-        void setBuyItems(std::unordered_map<ItemFunction, ShoppingItemInfo> val);
+        std::vector<std::pair<ItemFunction, ShoppingItemInfo>> getBuyItems() const;
+        std::vector<std::pair<ItemFunction, ShoppingItemInfo>>* getBuyItemsPtr();
+        void setBuyItems(std::vector<std::pair<ItemFunction, ShoppingItemInfo>> val);
         void addBuyItem(ItemFunction itemFunction, int quantity);
-        std::unordered_map<ItemFunction, ShoppingItemInfo> getSellItems() const;
-        std::unordered_map<ItemFunction, ShoppingItemInfo>* getSellItemsPtr();
-        void setSellItems(std::unordered_map<ItemFunction, ShoppingItemInfo> val);
+        std::vector<std::pair<ItemFunction, ShoppingItemInfo>> getSellItems() const;
+        std::vector<std::pair<ItemFunction, ShoppingItemInfo>>* getSellItemsPtr();
+        void setSellItems(std::vector<std::pair<ItemFunction, ShoppingItemInfo>> val);
         void addSellItem(ItemFunction itemFunction, int quantity);
 
         bool getDoLooting() const;
@@ -155,7 +155,7 @@ namespace SquadAutonomy
         static rapidjson::Value getHandMember(rapidjson::Document::AllocatorType& allocator, hand handToWrite, const std::string& name);
         rapidjson::Value getSquadPackagesMember(rapidjson::Document::AllocatorType& allocator) const;
         rapidjson::Value getSquadOptionsMember(rapidjson::Document::AllocatorType& allocator) const;
-        static rapidjson::Value getShoppingItemsMember(rapidjson::Document::AllocatorType& allocator, const std::unordered_map<ItemFunction, ShoppingItemInfo>, bool buying);
+        static rapidjson::Value getShoppingItemsMember(rapidjson::Document::AllocatorType& allocator, const std::vector<std::pair<ItemFunction, ShoppingItemInfo>> shoppingItems, bool buying);
         static rapidjson::Value getForbidItemsMember(rapidjson::Document::AllocatorType& allocator, const std::unordered_set<ItemFunction> forbidItems);
         static rapidjson::Value getTargetTownsMember(rapidjson::Document::AllocatorType& allocator, const std::vector<TownBase*> targetTowns);
 
@@ -163,7 +163,7 @@ namespace SquadAutonomy
         static Building* parseBuildingMember(rapidjson::Value& member);
         void readSquadPackagesFromMember(rapidjson::Value& member);
         void readSquadOptionsFromMember(rapidjson::Value& member);
-        static std::unordered_map<ItemFunction, ShoppingItemInfo> readShoppingItemsFromMember(rapidjson::Value& member, bool buying);
+        static std::vector<std::pair<ItemFunction, ShoppingItemInfo>> readShoppingItemsFromMember(rapidjson::Value& member, bool buying);
         static std::unordered_set<ItemFunction> readForbidItemsFromMember(rapidjson::Value& member);
         static std::vector<TownBase*> readTargetTownsFromMember(rapidjson::Value& member);
 
@@ -222,8 +222,8 @@ namespace SquadAutonomy
         bool _closeGate;
         // Shopping
         bool _doShopping;
-        std::unordered_map<ItemFunction, ShoppingItemInfo> _buyItems;
-        std::unordered_map<ItemFunction, ShoppingItemInfo> _sellItems;
+        std::vector<std::pair<ItemFunction, ShoppingItemInfo>> _buyItems;
+        std::vector<std::pair<ItemFunction, ShoppingItemInfo>> _sellItems;
         // Inventory
         bool _doLooting;
         bool _doAnimalLooting;

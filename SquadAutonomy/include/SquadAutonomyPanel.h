@@ -262,9 +262,11 @@ namespace SquadAutonomy
 
         void updateSelectedItemInfo(MyGUI::Widget* sender);
 
+        void removeBuyItem(MyGUI::Widget* sender);
+        void removeSellItem(MyGUI::Widget* sender);
         void openBuyItemDetail(MyGUI::Widget* sender);
         void openSellItemDetail(MyGUI::Widget* sender);
-        void setupTradeItemDetail(ItemFunction func);
+        void setupTradeItemDetail(int index);
         void refreshShopItemDetail(DataPanelLine* line);
 
         void changeItemSearchText(DataPanelLine* line);
@@ -281,10 +283,12 @@ namespace SquadAutonomy
         int itemFunctionListIndex;
         float quantity;
         bool isBuyItem;
-        std::pair<const ItemFunction, ShoppingItemInfo>* selectedItem;
-        std::pair<const ItemFunction, ShoppingItemInfo>* checkItem;
+        std::pair<ItemFunction, ShoppingItemInfo>* selectedItem;
+        int selectedItemIndex;
+        std::vector<std::pair<ItemFunction, ShoppingItemInfo>> checkItems;
         ItemFunction itemItemFunction;
         float itemQuantity;
+        bool itemPerSquadMember;
         bool itemOnlyGoodDeal;
         bool itemOnlyStolenItems;
         int itemItemDataListIndex;

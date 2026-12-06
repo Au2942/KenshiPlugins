@@ -146,16 +146,17 @@ namespace SquadAutonomy
             for (auto iter = sellItems.begin(); iter != sellItems.end(); ++iter)
             {
                 std::vector<Item*> out;
-                int amount = countSellingItemInInventory(iter->first, iter->second, character, out);
-                // has less or equal to keep amount
-                if (amount > iter->second.quantity) return false;
+                int amount = countSellingItem(iter->first, iter->second, character, out);
+                // has things to sell if sellable item > 0 and own more than quantity
+                if (out.size() > 0 && amount > iter->second.quantity) return false;
             }
 
             auto buyItems = settings->getBuyItems();
             for (auto iter = buyItems.begin(); iter != buyItems.end(); ++iter)
             {
-                int itemCount = countBuyingItemInInventory(iter->first, iter->second, character);
-                if (itemCount < iter->second.quantity) return false;
+                int itemCount = countBuyingItem(iter->first, iter->second, character);
+                // has things to buy if quantity = 0 or own less than quantity
+                if (iter->second.quantity == 0 || itemCount < iter->second.quantity) return false;
             }
             Logger::logDebug("No item to buy/sell", SHOPPING);
             return true;
@@ -369,6 +370,24 @@ namespace SquadAutonomy
         return true;
     }
 
+    int countBuyingItem(ItemFunction itemFunc, ShoppingItemInfo shoppingItem, Character* character)
+    {
+        int amount = 0;
+        if (shoppingItem.perSquadMember)
+        {
+            amount = countBuyingItemInInventory(itemFunc, shoppingItem, character);
+        }
+        else
+        {
+            ActivePlatoon* squad = character->getPlatoon();
+            for (auto iter = squad->things.begin(); iter != squad->things.end(); ++iter)
+            {
+                Character* member = reinterpret_cast<Character*>(*iter);
+                amount += countBuyingItemInInventory(itemFunc, shoppingItem, member);
+            }
+        }
+        return amount;
+    }
 
     int countBuyingItemInInventory(ItemFunction itemFunc, ShoppingItemInfo shoppingItem, Character* character)
     {
@@ -458,6 +477,24 @@ namespace SquadAutonomy
                 if (!character->getRace() || !character->getRace()->canEat(item, character->isAnimal())) continue;
             }
             amount += item->quantity;
+        }
+        return amount;
+    }
+
+    int countSellingItem(ItemFunction itemFunc, ShoppingItemInfo shoppingItem, Character* character, std::vector<Item*>& out)
+    {
+        int amount = 0;
+        amount = countSellingItemInInventory(itemFunc, shoppingItem, character, out);
+        if (amount > 0 && !shoppingItem.perSquadMember)
+        {
+            ActivePlatoon* squad = character->getPlatoon();
+            for (auto iter = squad->things.begin(); iter != squad->things.end(); ++iter)
+            {
+                Character* member = reinterpret_cast<Character*>(*iter);
+                if (member == character) continue;
+                std::vector<Item*> _dummy;
+                amount += countSellingItemInInventory(itemFunc, shoppingItem, member, _dummy);
+            }
         }
         return amount;
     }
@@ -591,8 +628,8 @@ namespace SquadAutonomy
             }
 
             std::vector<Item*> itemsToSell;
-            int amount = countSellingItemInInventory(iter->first, iter->second, character, itemsToSell);
-            if (amount <= iter->second.quantity) continue;
+            int amount = countSellingItem(iter->first, iter->second, character, itemsToSell);
+            if (itemsToSell.size() == 0 || amount <= iter->second.quantity) continue;
             
             // tried using inventoryGUI::RClickAutoTrade but that requires the inventoryGUI to be created which can only be done safely on UI thread
             // based the following code from buySomething and buyItem code for buying stuffs
@@ -661,8 +698,8 @@ namespace SquadAutonomy
                 else if (!shopTown || !hasTown) continue;
             }
 
-            int itemCount = countBuyingItemInInventory(iter->first, iter->second, character);
-            if (itemCount >= iter->second.quantity) continue;
+            int itemCount = countBuyingItem(iter->first, iter->second, character);
+            if (iter->second.quantity > 0 && itemCount >= iter->second.quantity) continue;
 
 
             lektor<Item*> itemsToBuy;

@@ -10,6 +10,7 @@ namespace SquadAutonomy
 namespace SquadAutonomyPanelUtils
 {
     DataPanelLine_Button* addTextButton(DatapanelGUI& panel, int category, const std::string& text, const std::string& label, bool textbox = false);
+    DataPanelLine_Button* addTextButtonWithDeleteButton(DatapanelGUI& panel, int category, const std::string& text, const std::string& label, bool textbox);
     DataPanelLine_Button* addToggleButton(DatapanelGUI& panel, int category, const std::string& label, bool selected);
     //DataPanelLine_TextEditable* addTextEdit(DatapanelGUI& panel, int cateogry, const std::string& label);
     DataPanelLine_CheckBox* addCheckbox(DatapanelGUI& panel, int category, const std::string& label, bool& value);
