@@ -1,20 +1,20 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: \n"
-"POT-Creation-Date: 2026-11-25 20:10+0700\n"
-"PO-Revision-Date: 2026-11-25 20:10+0700\n"
+"POT-Creation-Date: 2026-12-06 14:24+0700\n"
+"PO-Revision-Date: 2026-12-06 14:24+0700\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ja_JP\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Poedit 3.9\n"
+"X-Generator: Poedit 3.10\n"
 "X-Poedit-Basepath: ../../../src\n"
 "X-Poedit-KeywordsList: Localization::gettext:1\n"
 "X-Poedit-SearchPath-0: .\n"
 
-#: SquadAutonomy.cpp:415 SquadAutonomyPanel.cpp:181
+#: SquadAutonomy.cpp:415 SquadAutonomyPanel.cpp:182
 msgid "Settings"
 msgstr "設定"
 
@@ -166,387 +166,391 @@ msgstr ""
 msgid "Reset to Default"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:79
+#: SquadAutonomyPanel.cpp:80
 msgid "Main"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:80
+#: SquadAutonomyPanel.cpp:81
 msgid "Options"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:296
+#: SquadAutonomyPanel.cpp:297
 msgid "Enable Autonomy"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:301
+#: SquadAutonomyPanel.cpp:302
 msgid "Set Squad Home Building"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:304
+#: SquadAutonomyPanel.cpp:305
 msgid "Set Squad Work Building"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:310
+#: SquadAutonomyPanel.cpp:311
 msgid "Clear Buildings"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:316
+#: SquadAutonomyPanel.cpp:317
 msgid "AI Package"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:318 SquadAutonomyPanel.cpp:1549
-#: SquadAutonomyPanel.cpp:1564 SquadAutonomyPanel.cpp:1979
+#: SquadAutonomyPanel.cpp:319 SquadAutonomyPanel.cpp:1643
+#: SquadAutonomyPanel.cpp:1659 SquadAutonomyPanel.cpp:2087
 msgid "Search"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:330
+#: SquadAutonomyPanel.cpp:331
 msgid "Priority"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:335
+#: SquadAutonomyPanel.cpp:336
 msgid "Add AI Package"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:338
+#: SquadAutonomyPanel.cpp:339
 msgid "Clear AI Packages"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:348
+#: SquadAutonomyPanel.cpp:349
 msgid "Home:"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:352
+#: SquadAutonomyPanel.cpp:353
 msgid "Work:"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:532
+#: SquadAutonomyPanel.cpp:533
 msgid "Buildings cleared"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:564
+#: SquadAutonomyPanel.cpp:565
 msgid "No object selected!"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:571
+#: SquadAutonomyPanel.cpp:572
 msgid "Select a building!"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:594 SquadAutonomyPanel.cpp:1025
+#: SquadAutonomyPanel.cpp:595 SquadAutonomyPanel.cpp:1026
 msgid "Set"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:597
+#: SquadAutonomyPanel.cpp:598
 msgid "home building:"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:601
+#: SquadAutonomyPanel.cpp:602
 msgid "work building:"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:741
+#: SquadAutonomyPanel.cpp:742
 msgid "Category"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:764
+#: SquadAutonomyPanel.cpp:765
 msgid "Basic"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:765
+#: SquadAutonomyPanel.cpp:766
 msgid "Labour"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:766
+#: SquadAutonomyPanel.cpp:767
 msgid "Combat"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:767
+#: SquadAutonomyPanel.cpp:768
 msgid "Guard"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:768
+#: SquadAutonomyPanel.cpp:769
 msgid "Shopping"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:769
+#: SquadAutonomyPanel.cpp:770
 msgid "Inventory"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:770
+#: SquadAutonomyPanel.cpp:771
 msgid "Travel"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:802
+#: SquadAutonomyPanel.cpp:803
 msgid "No settings available for current packages"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:901
+#: SquadAutonomyPanel.cpp:902
 msgid "Start Work Time"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:904
+#: SquadAutonomyPanel.cpp:905
 msgid "End Work Time"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:907
+#: SquadAutonomyPanel.cpp:908
 msgid "Auto Movement Speed"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:912
+#: SquadAutonomyPanel.cpp:913
 msgid "Rest Until Healed When Wounded"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:917 SquadAutonomyPanel.cpp:919
+#: SquadAutonomyPanel.cpp:918 SquadAutonomyPanel.cpp:920
 msgid "Rest Health Threshold"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:922 SquadAutonomyPanel.cpp:924
+#: SquadAutonomyPanel.cpp:923 SquadAutonomyPanel.cpp:925
 msgid "Healed Health Threshold"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:928
+#: SquadAutonomyPanel.cpp:929
 msgid "Allow Using Paid Beds"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:931
+#: SquadAutonomyPanel.cpp:932
 msgid "Allow Sleep Outside Work Hours"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:989
+#: SquadAutonomyPanel.cpp:990
 msgid "Stats Used:"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:989
+#: SquadAutonomyPanel.cpp:990
 msgid "(bigger number = higher priority, 0 = forbid)"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1013
+#: SquadAutonomyPanel.cpp:1014
 msgid "Automatic Machine"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1015
+#: SquadAutonomyPanel.cpp:1016 SquadAutonomyPanel.cpp:1304
 msgid "Other"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1021
+#: SquadAutonomyPanel.cpp:1022
 msgid "Set All"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1110
+#: SquadAutonomyPanel.cpp:1111
 msgid "Attack Enemies"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1114
+#: SquadAutonomyPanel.cpp:1115
 msgid "Ignore in non-hostile towns"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1121
+#: SquadAutonomyPanel.cpp:1122
 msgid "Protect Allies"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1127
+#: SquadAutonomyPanel.cpp:1128
 msgid "Do Medic"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1133
+#: SquadAutonomyPanel.cpp:1134
 msgid "Rescue Downed Allies"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1137
+#: SquadAutonomyPanel.cpp:1138
 msgid "Rescue Own Squad Only"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1179
+#: SquadAutonomyPanel.cpp:1180
 msgid "Man Turrets"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1185
+#: SquadAutonomyPanel.cpp:1186
 msgid "Gate Guard:"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1187
+#: SquadAutonomyPanel.cpp:1188
 msgid "Stay Inside Gate"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1190
+#: SquadAutonomyPanel.cpp:1191
 msgid "Close Gate"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1266
+#: SquadAutonomyPanel.cpp:1268
 msgid "First Aid"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1269
+#: SquadAutonomyPanel.cpp:1271
 msgid "Skeleton Repair Kit"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1272
+#: SquadAutonomyPanel.cpp:1274
 msgid "Splinting"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1275
+#: SquadAutonomyPanel.cpp:1277
 msgid "Backpack"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1278
+#: SquadAutonomyPanel.cpp:1280
 msgid "Food"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1281
+#: SquadAutonomyPanel.cpp:1283
 msgid "Weapon"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1284
+#: SquadAutonomyPanel.cpp:1286
 msgid "Ammunition"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1287
+#: SquadAutonomyPanel.cpp:1289
 msgid "Clothing"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1290
+#: SquadAutonomyPanel.cpp:1292
 msgid "Narcotic"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1293
+#: SquadAutonomyPanel.cpp:1295
 msgid "Blueprint"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1296
+#: SquadAutonomyPanel.cpp:1298
 msgid "Book"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1299
-msgid "Material"
+#: SquadAutonomyPanel.cpp:1301
+msgid "Building Material"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1329
+#: SquadAutonomyPanel.cpp:1334
 msgid "Do Shopping"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1337 SquadAutonomyPanel.cpp:1543
+#: SquadAutonomyPanel.cpp:1342 SquadAutonomyPanel.cpp:1637
 msgid "Quantity"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1338
+#: SquadAutonomyPanel.cpp:1343
 msgid "Add Buy Item"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1340
+#: SquadAutonomyPanel.cpp:1345
 msgid "Add Sell Item"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1346
+#: SquadAutonomyPanel.cpp:1351
 msgid "Buying:"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1346
+#: SquadAutonomyPanel.cpp:1351
 msgid "Clear Buy Items"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1352
-msgid "Buy"
+#: SquadAutonomyPanel.cpp:1358
+msgid ": until full"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1353
+#: SquadAutonomyPanel.cpp:1358
 msgid ": until >="
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1360
+#: SquadAutonomyPanel.cpp:1359
+msgid "Buy"
+msgstr ""
+
+#: SquadAutonomyPanel.cpp:1369
 msgid "Selling:"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1360
+#: SquadAutonomyPanel.cpp:1369
 msgid "Clear Sell Item"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1364
+#: SquadAutonomyPanel.cpp:1374
 msgid "Sell"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1365
+#: SquadAutonomyPanel.cpp:1375
 msgid ": until <="
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1391
-msgid "Buy amount must be higher than 0"
+#: SquadAutonomyPanel.cpp:1638
+msgid "Per Squad Member"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1545
+#: SquadAutonomyPanel.cpp:1640
 msgid "Only Good Deal"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1546
+#: SquadAutonomyPanel.cpp:1641
 msgid "Only Stolen Items"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1553
+#: SquadAutonomyPanel.cpp:1647
 msgid "Add shopping Item"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1555
+#: SquadAutonomyPanel.cpp:1649
 msgid "Clear shopping Items"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1569
+#: SquadAutonomyPanel.cpp:1664
 msgid "Add shopping town"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1571
+#: SquadAutonomyPanel.cpp:1666
 msgid "Clear shopping towns"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1575
+#: SquadAutonomyPanel.cpp:1670
 msgid "Exclude towns"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1584
+#: SquadAutonomyPanel.cpp:1689
 msgid "*ALSO SELLING*"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1584
+#: SquadAutonomyPanel.cpp:1689
 msgid "*ALSO BUYING*"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1701
+#: SquadAutonomyPanel.cpp:1806
 msgid "Do Looting"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1705
+#: SquadAutonomyPanel.cpp:1810
 msgid "Do Animal Looting"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1712
+#: SquadAutonomyPanel.cpp:1817
 msgid "Put loots in storage"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1714
+#: SquadAutonomyPanel.cpp:1819
 msgid "Put resources in storage"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1718
+#: SquadAutonomyPanel.cpp:1823
 msgid "Ignore equipped"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1726
+#: SquadAutonomyPanel.cpp:1831
 msgid "Add Forbid Item"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1728
+#: SquadAutonomyPanel.cpp:1833
 msgid "Clear Forbid Items"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1974
+#: SquadAutonomyPanel.cpp:2082
 msgid "Current Target"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1976
+#: SquadAutonomyPanel.cpp:2084
 msgid "Stop at towns along the way"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1983
+#: SquadAutonomyPanel.cpp:2091
 msgid "Add Target Town"
 msgstr ""
 
-#: SquadAutonomyPanel.cpp:1985
+#: SquadAutonomyPanel.cpp:2093
 msgid "Clear Target Towns"
 msgstr ""
