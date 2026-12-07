@@ -112,7 +112,7 @@ namespace SquadAutonomy
     bool (*Package_WanderingTrader_signalStart)(AIPackage*) = nullptr;
     bool (*Package_WanderingTrader_signalEnd)(AIPackage*) = nullptr; //0x286a10 GOG 0x2865a0
     void (*Package_WanderingTrader_activateAndSetup)(AIPackage*) = nullptr; //0x286700
-    void (*Package_WanderingTrader_clearMissionTown)(AIPackage*) = nullptr; //0x288b90
+    //void (*Package_WanderingTrader_clearMissionTown)(AIPackage*) = nullptr; //0x288b90
     bool (*CharBody_NV_setCurrentAction)(CharBody*, Tasker*) = nullptr;
     Building* (*Task_ManTheGate_FindGate)(Tasker*, Character*, hand) = nullptr;
     void (*Task_ManTheGate_Update)(Tasker*, CharBody*) = nullptr;
@@ -2997,42 +2997,6 @@ namespace SquadAutonomy
         return result;
     }
 
-    void (*Package_WanderingTrader_clearMissionTown_orig)(AIPackage* thisptr);
-    void Package_WanderingTrader_clearMissionTown_hook(AIPackage* thisptr)
-    {
-        /*
-        // called in Package_WanderingTrader::PeriodicUpdate when blackboard->getCurrentTown == AIPackage->missionTown
-        Platoon* squad = thisptr->squad;
-        SquadSettingsInfo* settings = nullptr;
-        ActivePlatoon* activePlatoon = nullptr;
-        if (squad)
-        {
-            activePlatoon = squad->activePlatoon;
-            settings = SquadAutonomySettings::getSingleton().getSquadSettings(squad);
-        }
-        if (settings && settings->isEnabled())
-        {
-            // overwrite mission town here
-            if (settings->getTargetTowns().size() > 0)
-            {
-                Blackboard* bb = thisptr->blackboard;
-                if (bb)
-                {
-                    // grace period for when loading a game
-                    // TODO: find better way for this
-                    if (bb->getTimeSpentInTown_inGameHours() > 2.0 && bb->currentTownLocation && bb->currentTownLocation == settings->getCurrentTargetTown())
-                    {
-                        settings->nextTargetTown();
-                    }
-                    else return;
-                }
-            }
-        }
-        */
-        Package_WanderingTrader_clearMissionTown_orig(thisptr);
-
-    }
-
 
     // task scoring
     // I mostly use this to prevent unwanted actions (working during rest hours or resting during work hours)
@@ -3041,8 +3005,6 @@ namespace SquadAutonomy
     float (*score_orig)(Tasker* thisptr, AI* ai);
     float score_hook(Tasker* thisptr, AI* ai)
     {
-        float score = score_orig(thisptr, ai);
-
         Platoon* squad = nullptr;
         SquadSettingsInfo* settings = nullptr;
         StateBroadcastData* stateBroadcast = nullptr;
@@ -3060,16 +3022,12 @@ namespace SquadAutonomy
         {
             TaskType type = thisptr->key();
             const TaskData* taskData = thisptr->getTaskData();
-            if (taskData && taskData->isPermaJob()) return score;
+            
 
-            Logger::logDebug("score TaskType: " + sc::toString(static_cast<int>(type)) + " - "  +sc::toString(score), Logger::AI_SCORING, true);
+            Logger::logDebug("score TaskType: " + sc::toString(static_cast<int>(type)), Logger::AI_SCORING, true);
             if (type == STAY_IN_HOME || type == SIT_AROUND)
             {
                 if (taskSystem && taskSystem->hasOrders()) return 0;
-                if (!settings->isRestTime())
-                {
-                    return score * 0.0001;
-                }
             }
             else if (type == MAN_A_TURRET || type == MAN_A_TURRET_ON_BUILDING)
             {
@@ -3083,29 +3041,22 @@ namespace SquadAutonomy
                 Character* leader = squad->getSquadLeader();
                 StateBroadcastData* leaderState = nullptr;
                 OrdersReceiver* leaderOrder = nullptr;
-                if (leader)
+                if (!character->isAnimal())
                 {
-                    if (settings->isRestTime() && leader->amInsideTownWalls() && character->amInsideTownWalls())
+                    if (leader)
                     {
-                        return 0.0;
+                        if (settings->isRestTime() && leader->amInsideTownWalls() && character->amInsideTownWalls())
+                        {
+                            return 0.0;
+                        }
+                        leaderState = leader->getStateBroadcast();
+                        leaderOrder = leader->getOrdersReciever();
                     }
-                    leaderState = leader->getStateBroadcast();
-                    leaderOrder = leader->getOrdersReciever();
-                }
-                if (leaderState && (leaderState->isSleeping || leaderState->isSitting))
-                {
-                    return 0.0;
-                }
-                /*
-                if (leaderOrder)
-                {
-                    auto currentGoal = leaderOrder->getCurrentGoal();
-                    if (currentGoal && currentGoal.key() == RELAX_IN_TOWN_PACKAGE)
+                    if (leaderState && (leaderState->isSleeping || leaderState->isSitting))
                     {
                         return 0.0;
                     }
                 }
-                */
             }
             else if (type == MAN_THE_GATE || type == STAND_AT_GUARD_NODE_HOMEBUILDING_INDOORS_ONLY || type == STAND_AT_GUARD_NODE_HOMEBUILDING_IN_OUT || type == STAND_AT_GUARD_NODE_HOMETOWN_OUTSIDE ||
                 type == TERRITORIAL_AGGRESSION_BUT_DONT_LEAVE_HOME || type == ATTACK_ENEMIES ||
@@ -3158,19 +3109,6 @@ namespace SquadAutonomy
                         return 0.0;
                     }
                 }
-                /*
-                MedicalSystem* medical = nullptr;
-                RaceData* race = nullptr;
-                if (character)
-                {
-                    race = character->getRace();
-                    medical = character->getMedical();
-                }
-                if ((medical->scoreFirstAidNeed(race->robot)) >= 0.1)
-                {
-                    return 10.0;
-                }
-                */
             }
             else if (type == PATROL)
             {
@@ -3191,20 +3129,6 @@ namespace SquadAutonomy
                         return 0.0;
                     }
                 }
-                Character* leader = squad->getSquadLeader();
-                if (leader && character != leader)
-                {
-                    OrdersReceiver* leaderOrder = leader->getOrdersReciever();
-                    if (leaderOrder)
-                    {
-                        const TaskMatch currentGoal = leaderOrder->getCurrentGoal();
-                        if (currentGoal.key() == RELAX_IN_TOWN_PACKAGE)
-                        {
-                            return 1.0;
-                        }
-                    }
-
-                }
             }
             else if (type == FIND_AND_RESCUE || type == FIND_AND_RESCUE_IF_THERES_BEDS || type == FIND_AND_RESCUE_LEADER)
             {
@@ -3213,12 +3137,14 @@ namespace SquadAutonomy
                     return 0.0;
                 }
             }
-            else if (type == AQUIRE_FOOD_AT_HOMEBASE || type == GRAB_ONE_FOOD)
+            else if (type == SHOPPING)
             {
-                // AQUIRE_FOOD_AT_HOMEBASE scoring use scoreFindFoodOnGround and 
-                // should returns 1.0 if medicalSystem->hunger is < 2.4 and 0.1 if < 1.2
-                // x10 it becomes 10.0 and 1.0
-                return score * 10.0;
+                if (!settings->getDoShopping()) return 0.0;
+                Blackboard* bb = squad->getBlackboard();
+                if (bb->howManyGuysDoingThisGoal(thisptr, character) > 0)
+                {
+                    return 0.0;
+                }
             }
             else if (type == LOOT_THE_DEAD)
             {
@@ -3226,7 +3152,6 @@ namespace SquadAutonomy
                 {
                     return 0.0;
                 }
-                else return score * 2.0;
             }
             else if (type == PUT_LOOT_IN_STORAGE)
             {
@@ -3242,8 +3167,55 @@ namespace SquadAutonomy
                     return 0.0;
                 }
             }
-            //Logger::log("End score", Logger::Info, true);
         }
+
+        float score = score_orig(thisptr, ai);
+
+
+        if (settings && settings->isEnabled() && thisptr)
+        {
+            TaskType type = thisptr->key();
+            const TaskData* taskData = thisptr->getTaskData();
+            if (taskData && taskData->isPermaJob()) return score;
+
+            Logger::logDebug("score TaskType: " + sc::toString(static_cast<int>(type)) + " - " + sc::toString(score), Logger::AI_SCORING, true);
+
+            if (type == AQUIRE_FOOD_AT_HOMEBASE || type == GRAB_ONE_FOOD)
+            {
+                // AQUIRE_FOOD_AT_HOMEBASE scoring use scoreFindFoodOnGround and 
+                // should returns 1.0 if medicalSystem->hunger is < 2.4 and 0.1 if < 1.2
+                // x10 it becomes 10.0 and 1.0
+                return score * 10.0;
+            }
+            else if (type == LOOT_THE_DEAD)
+            {
+                return score * 2.0;
+            }
+            else if (type == RELAX_IN_TOWN_PACKAGE)
+            {
+                Character* leader = squad->getSquadLeader();
+                if (leader && character != leader)
+                {
+                    OrdersReceiver* leaderOrder = leader->getOrdersReciever();
+                    if (leaderOrder)
+                    {
+                        const TaskMatch currentGoal = leaderOrder->getCurrentGoal();
+                        if (currentGoal.key() == RELAX_IN_TOWN_PACKAGE)
+                        {
+                            return score * 2.0;
+                        }
+                    }
+                }
+            }
+            else if (type == STAY_IN_HOME || type == SIT_AROUND)
+            {
+                if (!settings->isRestTime())
+                {
+                    return score * 0.0001;
+                }
+            }
+        }
+
         return score;
     }
 
@@ -3498,7 +3470,7 @@ namespace SquadAutonomy
                 *(uintptr_t*)&SquadAutonomy::Package_WanderingTrader_signalStart = baseAddr + 0x286960;
                 *(uintptr_t*)&SquadAutonomy::Package_WanderingTrader_signalEnd = baseAddr + 0x286a10;
                 *(uintptr_t*)&SquadAutonomy::Package_WanderingTrader_activateAndSetup = baseAddr + 0x286700;
-                *(uintptr_t*)&SquadAutonomy::Package_WanderingTrader_clearMissionTown = baseAddr + 0x288b90;
+                //*(uintptr_t*)&SquadAutonomy::Package_WanderingTrader_clearMissionTown = baseAddr + 0x288b90;
                 *(uintptr_t*)&SquadAutonomy::_MainColorCode = baseAddr + 0x01f48238;
                 *(uintptr_t*)&SquadAutonomy::_GreyedColorCode = baseAddr + 0x01f48350;
                 *(uintptr_t*)&SquadAutonomy::taskTypetaskData = baseAddr + 0x1ce80f0;
@@ -3535,7 +3507,7 @@ namespace SquadAutonomy
                 *(uintptr_t*)&SquadAutonomy::Package_WanderingTrader_signalStart = baseAddr + 0x2864F0;
                 *(uintptr_t*)&SquadAutonomy::Package_WanderingTrader_signalEnd = baseAddr + 0x2865a0;
                 *(uintptr_t*)&SquadAutonomy::Package_WanderingTrader_activateAndSetup = baseAddr + 0x286290;
-                *(uintptr_t*)&SquadAutonomy::Package_WanderingTrader_clearMissionTown = baseAddr + 0x288720;
+                //*(uintptr_t*)&SquadAutonomy::Package_WanderingTrader_clearMissionTown = baseAddr + 0x288720;
                 *(uintptr_t*)&SquadAutonomy::_MainColorCode = baseAddr + 0x01f46248;
                 *(uintptr_t*)&SquadAutonomy::_GreyedColorCode = baseAddr + 0x01f46360;
                 *(uintptr_t*)&SquadAutonomy::taskTypetaskData = baseAddr + 0x1ce60F0;
@@ -3718,8 +3690,8 @@ namespace SquadAutonomy
             ErrorLog("Could not add Package_WanderingTrader::signalEnd hook!");
         if (KenshiLib::SUCCESS != KenshiLib::QueueHook(SquadAutonomy::Package_WanderingTrader_activateAndSetup, &SquadAutonomy::Package_WanderingTrader_activateAndSetup_hook, &SquadAutonomy::Package_WanderingTrader_activateAndSetup_orig))
             ErrorLog("Could not add Package_WanderingTrader::activateAndSetup hook!");
-        if (KenshiLib::SUCCESS != KenshiLib::QueueHook(SquadAutonomy::Package_WanderingTrader_clearMissionTown, &SquadAutonomy::Package_WanderingTrader_clearMissionTown_hook, &SquadAutonomy::Package_WanderingTrader_clearMissionTown_orig))
-            ErrorLog("Could not add Package_WanderingTrader::Package_WanderingTrader_clearMissionTown hook!");
+        /*if (KenshiLib::SUCCESS != KenshiLib::QueueHook(SquadAutonomy::Package_WanderingTrader_clearMissionTown, &SquadAutonomy::Package_WanderingTrader_clearMissionTown_hook, &SquadAutonomy::Package_WanderingTrader_clearMissionTown_orig))
+            ErrorLog("Could not add Package_WanderingTrader::Package_WanderingTrader_clearMissionTown hook!");*/
         if (KenshiLib::SUCCESS != KenshiLib::QueueHook(SquadAutonomy::Task_MoveToDoor_Gate_ChooseSide_gatePosition, &SquadAutonomy::Task_MoveToDoor_Gate_ChooseSide_gatePosition_hook, &SquadAutonomy::Task_MoveToDoor_Gate_ChooseSide_gatePosition_orig))
             ErrorLog("Could not add Task_MoveToDoor_Gate_ChooseSide_gatePosition hook!");
         if (KenshiLib::SUCCESS != KenshiLib::QueueHook(SquadAutonomy::Task_ManTheGate_Update, &SquadAutonomy::Task_ManTheGate_Update_hook, &SquadAutonomy::Task_ManTheGate_Update_orig))

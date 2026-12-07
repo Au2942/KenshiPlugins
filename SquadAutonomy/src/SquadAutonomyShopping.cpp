@@ -9,6 +9,8 @@
 
 #include <kenshi/util/hand.h>
 #include <kenshi/Globals.h>
+#include <kenshi/CharMovement.h>
+#include <kenshi/CharBody.h>
 #include <kenshi/GameWorld.h>
 #include <kenshi/GameData.h>
 #include <kenshi/RootObject.h>
@@ -146,7 +148,8 @@ namespace SquadAutonomy
             for (auto iter = sellItems.begin(); iter != sellItems.end(); ++iter)
             {
                 std::vector<Item*> out;
-                int amount = countSellingItem(iter->first, iter->second, character, out);
+                Character* animal = nullptr;
+                int amount = countSellingItem(iter->first, iter->second, character, out, animal);
                 // has things to sell if sellable item > 0 and own more than quantity
                 if (out.size() > 0 && amount > iter->second.quantity) return false;
             }
@@ -481,22 +484,30 @@ namespace SquadAutonomy
         return amount;
     }
 
-    int countSellingItem(ItemFunction itemFunc, ShoppingItemInfo shoppingItem, Character* character, std::vector<Item*>& out)
+    int countSellingItem(ItemFunction itemFunc, ShoppingItemInfo shoppingItem, Character* character, std::vector<Item*>& out, Character*& animal)
     {
-        int amount = 0;
-        amount = countSellingItemInInventory(itemFunc, shoppingItem, character, out);
-        if (amount > 0 && !shoppingItem.perSquadMember)
+        int baseAmount = 0;
+        baseAmount = countSellingItemInInventory(itemFunc, shoppingItem, character, out);
+        if (!shoppingItem.perSquadMember)
         {
             ActivePlatoon* squad = character->getPlatoon();
+            int addAmount = 0;
             for (auto iter = squad->things.begin(); iter != squad->things.end(); ++iter)
             {
                 Character* member = reinterpret_cast<Character*>(*iter);
                 if (member == character) continue;
+                if (baseAmount == 0 && !(member->isAnimal() && member->getPosition().squaredDistance(character->getPosition()) <= 60000)) continue;
                 std::vector<Item*> _dummy;
-                amount += countSellingItemInInventory(itemFunc, shoppingItem, member, _dummy);
+                int newAmount = member->isAnimal() ? countSellingItemInInventory(itemFunc, shoppingItem, member, out) : countSellingItemInInventory(itemFunc, shoppingItem, member, _dummy);
+                addAmount += newAmount;
+                if (member->isAnimal() && newAmount > 0)
+                {
+                    animal = member;
+                }
             }
+            baseAmount += addAmount;
         }
-        return amount;
+        return baseAmount;
     }
 
     int countSellingItemInInventory(ItemFunction itemFunc, ShoppingItemInfo shoppingItem, Character* character, std::vector<Item*>& out)
@@ -628,7 +639,8 @@ namespace SquadAutonomy
             }
 
             std::vector<Item*> itemsToSell;
-            int amount = countSellingItem(iter->first, iter->second, character, itemsToSell);
+            Character* animal = nullptr;
+            int amount = countSellingItem(iter->first, iter->second, character, itemsToSell, animal);
             if (itemsToSell.size() == 0 || amount <= iter->second.quantity) continue;
             
             // tried using inventoryGUI::RClickAutoTrade but that requires the inventoryGUI to be created which can only be done safely on UI thread
@@ -658,9 +670,14 @@ namespace SquadAutonomy
                     amount += item->quantity;
                     items.push_back(item);
                     // if has more sellable items than amount to keep then finish the function
-                    if (getJustFirst) return;
+                    if (getJustFirst) break;
                 }
             }
+            if (animal && items.size() > 0)
+            {
+                animal->playerMoveOrderDefault(nullptr, nullptr, shop->getPosition());
+            }
+            if (items.size() > 0 && getJustFirst) return;
         }
     }
 
@@ -850,17 +867,18 @@ namespace SquadAutonomy
             Logger::logDebug(buyer->displayName + ": money - " + sc::toString(buyer->getMoney()), SHOPPING);
             return false;
         }
-        if (!buyer->giveItem(item, false, false))
+        // try self
+        ContainerItem* backpack = buyer->hasABackpackOn();
+        if (backpack && backpack->giveItem(item, false, false))
         {
-            ContainerItem* backpack = buyer->hasABackpackOn();
-            if (backpack)
-            {
-                if (backpack->giveItem(item, false, false)) return true;
-            }
-            Logger::logDebug(buyer->displayName + ": no room for - " + item->displayName, SHOPPING);
-            return false;
+            return true;
         }
-        return true;
+        if (buyer->giveItem(item, false, false))
+        {
+            return true;
+        }
+        Logger::logDebug(buyer->displayName + ": no room for - " + item->displayName, SHOPPING);
+        return false;
     }
 
     bool doTradeItem(Item* item, Character* character, Building* shop, bool selling)
@@ -950,8 +968,8 @@ namespace SquadAutonomy
             ErrorLog("Could not add AI::boughtShitComplete hook!");
         if (KenshiLib::SUCCESS != KenshiLib::QueueHook(KenshiLib::GetRealAddress(&AI::findShop), &SquadAutonomy::findShop_hook, &SquadAutonomy::findShop_orig))
             ErrorLog("Could not add AI::findShop hook!");
-        if (KenshiLib::SUCCESS != KenshiLib::QueueHook(KenshiLib::GetRealAddress(&AI::scoreShopping), &SquadAutonomy::scoreShopping_hook, &SquadAutonomy::scoreShopping_orig))
-            ErrorLog("Could not add AI::scoreShopping hook!");
+        /*if (KenshiLib::SUCCESS != KenshiLib::QueueHook(KenshiLib::GetRealAddress(&AI::scoreShopping), &SquadAutonomy::scoreShopping_hook, &SquadAutonomy::scoreShopping_orig))
+            ErrorLog("Could not add AI::scoreShopping hook!");*/
         if (KenshiLib::SUCCESS != KenshiLib::QueueHook(KenshiLib::GetRealAddress(&Character::_NV_giveItem), &SquadAutonomy::_NV_giveItem_hook, &SquadAutonomy::_NV_giveItem_orig))
             ErrorLog("Could not add RootObject::Character hook!");
 
