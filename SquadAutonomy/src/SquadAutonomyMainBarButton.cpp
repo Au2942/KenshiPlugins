@@ -102,13 +102,19 @@ void MainBarButton::updateButton()
     }
 }
 
+void SquadAutonomy::MainBarButton::updateCaption(bool active)
+{
+    std::string color = active ? *_MainColorCode : "";
+    _autBtn->setCaption(color + Localization::gettext("AUT"));
+}
+
 void MainBarButton::onPressed(
     MyGUI::Widget* sender,
     int left,
     int top,
     MyGUI::MouseButton id)
 {
-    if (!sender || id != MyGUI::MouseButton::Left)
+    if (!sender)
     {
         return;
     }
@@ -121,11 +127,20 @@ void MainBarButton::onPressed(
 
     MainBarButton& buttonRef = **button;
 
-    buttonRef._clicked = true;
+    if (id == MyGUI::MouseButton::Right)
+    {
+        buttonRef._clickedRight = true;
+        return;
+    }
 
-    buttonRef._dragStart = MyGUI::IntPoint(left, top);
-    buttonRef._windowStart = buttonRef._autBtn->getPosition();
-    sender->_setRootMouseFocus(true);
+    if (id == MyGUI::MouseButton::Left)
+    {
+        buttonRef._clicked = true;
+
+        buttonRef._dragStart = MyGUI::IntPoint(left, top);
+        buttonRef._windowStart = buttonRef._autBtn->getPosition();
+        sender->_setRootMouseFocus(true);
+    }
 }
 
 void MainBarButton::onDrag(
@@ -176,7 +191,7 @@ void MainBarButton::onReleased(
     int top,
     MyGUI::MouseButton id)
 {
-    if (!sender || id != MyGUI::MouseButton::Left)
+    if (!sender)
     {
         return;
     }
@@ -188,17 +203,28 @@ void MainBarButton::onReleased(
     }
 
     MainBarButton& buttonRef = **button;
-
-    if (buttonRef._clicked && !buttonRef._dragged)
+    if (id == MyGUI::MouseButton::Right)
     {
-        OpenSquadAutonomyPanelMainBar();
+        if (buttonRef._clickedRight)
+        {
+            toggleCurrentSquadAutonomy();
+        }
+        buttonRef._clickedRight = false;
+        return;
     }
-    else if (buttonRef._dragged)
+    if (id == MyGUI::MouseButton::Left)
     {
-        ModSettings::getSingleton().saveToFile();
-    }
+        if (buttonRef._clicked && !buttonRef._dragged)
+        {
+            OpenSquadAutonomyPanelMainBar();
+        }
+        else if (buttonRef._dragged)
+        {
+            ModSettings::getSingleton().saveToFile();
+        }
 
-    buttonRef._clicked = false;
-    buttonRef._dragged = false;
-    sender->_setRootMouseFocus(false);
+        buttonRef._clicked = false;
+        buttonRef._dragged = false;
+        sender->_setRootMouseFocus(false);
+    }
 }

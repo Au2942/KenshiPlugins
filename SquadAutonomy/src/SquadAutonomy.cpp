@@ -320,6 +320,22 @@ namespace SquadAutonomy
         OpenSquadAutonomyPanel(platoon);
     }
 
+    void toggleCurrentSquadAutonomy()
+    {
+        Platoon* platoon = ou->player->getCurrentPlatoon();
+        if (!platoon) return;
+        auto squadSettings = SquadAutonomySettings::getSingleton().getSquadSettings(platoon);
+        if (squadSettings)
+        {
+            squadSettings->enableAutonomy(!squadSettings->isEnabled());
+            auto& squadAutonomyPanel = SquadAutonomyPanel::getSingleton();
+            if (squadAutonomyPanel.isVisible())
+            {
+                squadAutonomyPanel.refresh();
+            }
+        }
+    }
+
     // copied from KEP, I think it's for updating the UI font size when we change the font size in the settings. Not sure if needed.
     void (*ForgottenGUI_changeFontSize_orig)();
     void ForgottenGUI_changeFontSize_hook()
@@ -479,17 +495,22 @@ namespace SquadAutonomy
     void _NV_update_hook(MainBarGUI* thisptr)
     {
         _NV_update_orig(thisptr);
-
+        Platoon* platoon = ou->player->getCurrentPlatoon();
+        auto squadSettings = SquadAutonomySettings::getSingleton().getSquadSettings(platoon);
+        if (squadSettings)
+        {
+            MainBarButton::getSingleton().updateCaption(squadSettings->isEnabled());
+        }
         MainBarButton::getSingleton().updateButton();
     }
 
     void UpdatePanelSelectedSquad()
     {
         auto& squadAutonomyPanel = SquadAutonomyPanel::getSingleton();
-        if (squadAutonomyPanel.isVisible())
+        Platoon* platoon = ou->player->getCurrentPlatoon();
+        if (platoon)
         {
-            Platoon* platoon = ou->player->getCurrentPlatoon();
-            if (platoon)
+            if (squadAutonomyPanel.isVisible())
             {
                 squadAutonomyPanel.selectSquad(*platoon);
                 squadAutonomyPanel.refresh();
@@ -497,6 +518,7 @@ namespace SquadAutonomy
         }
     }
 
+    
     // next 3 hooks are for updating currently selected squad
     void (*_NV_autoChangeSelectedObject_orig)(MainBarGUI* thisptr, const hand& obj);
     void _NV_autoChangeSelectedObject_hook(MainBarGUI* thisptr, const hand& obj)
@@ -520,6 +542,7 @@ namespace SquadAutonomy
         cycleSquad_orig(thisptr);
         UpdatePanelSelectedSquad();
     }
+    
     
     void (*SquadCellView_update_orig)(SquadManagementScreen::SquadCellView* thisptr, const MyGUI::IBDrawItemInfo& _info, SquadManagementScreen::SquadData* _data);
     void SquadCellView_update_hook(SquadManagementScreen::SquadCellView* thisptr, const MyGUI::IBDrawItemInfo& _info, SquadManagementScreen::SquadData* _data)
@@ -658,6 +681,7 @@ namespace SquadAutonomy
         /*float score = std::numeric_limits<float>::max();
         auto factions = *ou->factionMgr->getAllFactions();*/
         Character* leader = squad->getSquadLeader();
+        if (!leader) return;
         TownBase* currentTown = nullptr;
         //Blackboard* bb = squad->getBlackboard();
         ActivePlatoon* activeSquad = squad->activePlatoon;
@@ -1822,7 +1846,8 @@ namespace SquadAutonomy
         SquadSettingsInfo* settings = nullptr;
         Platoon* platoon = nullptr;
         Faction* faction = nullptr;
-        //bool origAutoSit = false;
+        bool origAutoSit = false;
+        bool origDitchItem = false;
         if (character && character->getPlatoon()) platoon = character->getPlatoon()->me;
         if (platoon)
         {
@@ -1840,11 +1865,17 @@ namespace SquadAutonomy
                 // set autoSit = false because STAY_IN_HOME is already in most packages 
                 // not sure if there's any problem with leaving it as is though. Maybe TODO: remove this?
                 // also not sure if SIT_AROUND is better than STAY_IN_HOME. will have to do a more through comparison
+                // UPDATE: removing this messes with some ai goal like guarding where they will keep going back and forth
                 if (faction && settings->getPlayerInterface())
                 {
                     faction->isPlayer = settings->getPlayerInterface();
-                    //origAutoSit = faction->isPlayer->aiOptions.autoSit;
-                    //faction->isPlayer->aiOptions.autoSit = false;
+                    origAutoSit = faction->isPlayer->aiOptions.autoSit;
+                    faction->isPlayer->aiOptions.autoSit = false;
+                    origDitchItem = faction->isPlayer->aiOptions.autoDitchItems;
+                    if (settings->hasTask(DITCH_ALL_RESOURCES) || settings->hasTask(PUT_LOOT_IN_STORAGE))
+                    {
+                        faction->isPlayer->aiOptions.autoDitchItems = false;
+                    }
                 }
             }
 
@@ -1857,12 +1888,14 @@ namespace SquadAutonomy
         /*========Orig Function=======*/
         choosePermaJob_orig(thisptr, orderedGoals, alreadyHasGoal, urgentOnes, _jobsEnabled);
         /*========Orig Function=======*/
+
         if (settings && settings->isEnabled())
         {
             // gives faction the playerInterface back so the character can function properly (receive player order, hunger decay etc.)
             if (faction && faction->isPlayer && settings->getPlayerInterface())
             {
-                //faction->isPlayer->aiOptions.autoSit = origAutoSit;
+                faction->isPlayer->aiOptions.autoSit = origAutoSit;
+                faction->isPlayer->aiOptions.autoDitchItems = origDitchItem;
                 faction->isPlayer = nullptr;
             }
             //Logger::log("End PermaJob", Logger::Info, true);
@@ -3000,8 +3033,6 @@ namespace SquadAutonomy
 
     // task scoring
     // I mostly use this to prevent unwanted actions (working during rest hours or resting during work hours)
-    // interesting one is PATROL_TOWN where I make the score slowly diminish so they stop patrolling to do other things
-    // mostly for "hang out in a town" package where they either do RELAX_IN_TOWN_PACKAGE forever or PATROL_TOWN forever depending on the weight I gave
     float (*score_orig)(Tasker* thisptr, AI* ai);
     float score_hook(Tasker* thisptr, AI* ai)
     {
@@ -3022,14 +3053,17 @@ namespace SquadAutonomy
         {
             TaskType type = thisptr->key();
             const TaskData* taskData = thisptr->getTaskData();
-            
+            if (taskData && taskData->isPermaJob()) return score_orig(thisptr, ai);
+            if (taskSystem && taskSystem->hasOrders()) return 0.0;
 
-            Logger::logDebug("score TaskType: " + sc::toString(static_cast<int>(type)), Logger::AI_SCORING, true);
-            if (type == STAY_IN_HOME || type == SIT_AROUND)
+            if (gui->selectedPlayerCharacter && gui->selectedPlayerCharacter == character)
             {
-                if (taskSystem && taskSystem->hasOrders()) return 0;
+                Tasker* currentGoal = taskSystem->tryToGetCurrentGoal();
+                if (currentGoal) Logger::logDebug(character->displayName + " Current Goal: " + sc::toString(static_cast<int>(currentGoal->key())), Logger::AI_SCORING, true);
+                Logger::logDebug(character->displayName + " score TaskType: " + sc::toString(static_cast<int>(type)), Logger::AI_SCORING, true);
             }
-            else if (type == MAN_A_TURRET || type == MAN_A_TURRET_ON_BUILDING)
+
+            if (type == MAN_A_TURRET || type == MAN_A_TURRET_ON_BUILDING)
             {
                 if (!settings->getManTurrets() || settings->isRestTime())
                 {
@@ -3175,21 +3209,18 @@ namespace SquadAutonomy
         if (settings && settings->isEnabled() && thisptr)
         {
             TaskType type = thisptr->key();
-            const TaskData* taskData = thisptr->getTaskData();
-            if (taskData && taskData->isPermaJob()) return score;
-
-            Logger::logDebug("score TaskType: " + sc::toString(static_cast<int>(type)) + " - " + sc::toString(score), Logger::AI_SCORING, true);
-
+            //const TaskData* taskData = thisptr->getTaskData();
+            //if (taskData && taskData->isPermaJob() && type != SIT_AROUND) return score;
             if (type == AQUIRE_FOOD_AT_HOMEBASE || type == GRAB_ONE_FOOD)
             {
                 // AQUIRE_FOOD_AT_HOMEBASE scoring use scoreFindFoodOnGround and 
                 // should returns 1.0 if medicalSystem->hunger is < 2.4 and 0.1 if < 1.2
                 // x10 it becomes 10.0 and 1.0
-                return score * 10.0;
+                score * 10.0;
             }
             else if (type == LOOT_THE_DEAD)
             {
-                return score * 2.0;
+                score * 2.0;
             }
             else if (type == RELAX_IN_TOWN_PACKAGE)
             {
@@ -3202,7 +3233,7 @@ namespace SquadAutonomy
                         const TaskMatch currentGoal = leaderOrder->getCurrentGoal();
                         if (currentGoal.key() == RELAX_IN_TOWN_PACKAGE)
                         {
-                            return score * 2.0;
+                            score * 2.0;
                         }
                     }
                 }
@@ -3211,8 +3242,12 @@ namespace SquadAutonomy
             {
                 if (!settings->isRestTime())
                 {
-                    return score * 0.0001;
+                    score * 0.0001;
                 }
+            }
+            if (gui->selectedPlayerCharacter && gui->selectedPlayerCharacter == character)
+            {
+                Logger::logDebug(character->displayName + " score TaskType: " + sc::toString(static_cast<int>(type)) + " - " + sc::toString(score), Logger::AI_SCORING, true);
             }
         }
 
@@ -3547,12 +3582,14 @@ namespace SquadAutonomy
             ErrorLog("Could not add &MainBarGUI::_CONSTRUCTOR hook!");
         if (KenshiLib::SUCCESS != KenshiLib::QueueHook(KenshiLib::GetRealAddress(&MainBarGUI::_DESTRUCTOR), &SquadAutonomy::MainbarGUIDESTRUCTOR_hook, &SquadAutonomy::MainbarGUIDESTRUCTOR_orig))
             ErrorLog("Could not add &MainBarGUI::_DESTRUCTOR hook!");
+        
         if (KenshiLib::SUCCESS != KenshiLib::QueueHook(KenshiLib::GetRealAddress(&MainBarGUI::_NV_autoChangeSelectedObject), &SquadAutonomy::_NV_autoChangeSelectedObject_hook, &SquadAutonomy::_NV_autoChangeSelectedObject_orig))
             ErrorLog("Could not add MainBarGUI::_NV_autoChangeSelectedObject hook!");
         if (KenshiLib::SUCCESS != KenshiLib::QueueHook(KenshiLib::GetRealAddress(&MainBarGUI::tabPlatoonChange), &SquadAutonomy::tabPlatoonChange_hook, &SquadAutonomy::tabPlatoonChange_orig))
             ErrorLog("Could not add MainBarGUI::tabPlatoonChange hook!");
         if (KenshiLib::SUCCESS != KenshiLib::QueueHook(KenshiLib::GetRealAddress(&PlayerInterface::cycleSquad), &SquadAutonomy::cycleSquad_hook, &SquadAutonomy::cycleSquad_orig))
             ErrorLog("Could not add PlayerInterface::cycleSquad hook!");
+        
         if (KenshiLib::SUCCESS != KenshiLib::QueueHook(KenshiLib::GetRealAddress(&DialogueWindow::getVisible), &SquadAutonomy::getVisible_hook, &SquadAutonomy::getVisible_orig))
             ErrorLog("Could not add DialogueWindow::getVisible hook!");
 

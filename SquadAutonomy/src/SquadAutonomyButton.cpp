@@ -26,7 +26,7 @@ namespace SquadAutonomy
             static_cast<float>(top) / parent->getHeight(),
             static_cast<float>(width) / parent->getWidth() - 0.1,
             static_cast<float>(height) / parent->getHeight(),
-            MyGUI::Align::Center,
+            MyGUI::Align::Left | MyGUI::Align::Top,
             "AutonomyButton"
         );
 
